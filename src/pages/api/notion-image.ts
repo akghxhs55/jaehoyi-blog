@@ -211,7 +211,7 @@ const signNotionFileUrl = async (blockId: string, source: string) => {
       getNotionFetchOptions()
     )
   )
-  return response.signedUrls?.[0]
+  return response.signedUrls?.[0] ?? undefined
 }
 
 const resolveNotionAttachment = async (blockId: string, source: string) => {

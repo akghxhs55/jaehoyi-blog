@@ -33,6 +33,13 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
   const q = typeof router.query.q === "string" ? router.query.q : ""
   const [inputQ, setInputQ] = useState(q)
 
+  // Keep input value in sync with the current query param, but do not live-filter
+  const [prevQ, setPrevQ] = useState(q)
+  if (q !== prevQ) {
+    setPrevQ(q)
+    setInputQ(q)
+  }
+
   const [tagMode, setTagMode] = useState<"and" | "or">(() => {
     // 쿼리에 명시된 값이 있으면 우선 사용
     const raw = typeof window === "undefined" ? undefined : router.query.tagMode
@@ -43,6 +50,15 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
     }
     return "and"
   })
+
+  // Follow changes to the tagMode query param. Comparing with the previous query
+  // value (not tagMode) keeps toggleTagMode's update while router.push is pending.
+  const queryTagMode = router.query.tagMode
+  const [prevQueryTagMode, setPrevQueryTagMode] = useState(queryTagMode)
+  if (queryTagMode !== prevQueryTagMode) {
+    setPrevQueryTagMode(queryTagMode)
+    if (queryTagMode === "and" || queryTagMode === "or") setTagMode(queryTagMode)
+  }
 
   const getBaseDetail = useCallback(() => {
     const query = { ...router.query }
@@ -72,17 +88,13 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
     if (!router.isReady) return
 
     const rawQuery = router.query.tagMode
-    if (rawQuery === "and" || rawQuery === "or") {
-      setTagMode(rawQuery)
-      return
-    }
+    if (rawQuery === "and" || rawQuery === "or") return
 
     const stored = window.localStorage.getItem(TAG_MODE_STORAGE_KEY) as
       | "and"
       | "or"
       | null
     if (stored === "and" || stored === "or") {
-      setTagMode(stored)
       const { pathname, query } = getBaseDetail()
       ;(query as any).tagMode = stored
       router.replace({ pathname, query }, undefined, { shallow: true })
@@ -115,11 +127,6 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
 
     router.push({ pathname, query })
   }
-
-  // Keep input value in sync with the current query param, but do not live-filter
-  useEffect(() => {
-    setInputQ(q)
-  }, [q])
 
   const { paginatedPosts, totalPages, currentPage } = useMemo(() => {
     const tag = router.query.tag
