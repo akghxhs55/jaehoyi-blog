@@ -25,6 +25,11 @@ export const Global = () => {
           line-height: 1.65;
         }
 
+        /* Page documents have no card, so the page itself takes its color. */
+        body:has([data-type="Page"]) {
+          background-color: ${theme.colors.base};
+        }
+
         * {
           color-scheme: ${theme.scheme};
           box-sizing: border-box;
