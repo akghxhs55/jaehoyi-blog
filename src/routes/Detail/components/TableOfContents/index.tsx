@@ -115,13 +115,13 @@ const StyledItem = styled.button<{ indent: number; active: boolean }>`
   line-height: 1.5;
   cursor: pointer;
   color: ${({ active, theme }) =>
-    active ? theme.colors.indigo10 : theme.colors.gray10};
+    active ? theme.colors.mauve : theme.colors.subtext1};
   font-weight: ${({ active }) => (active ? 500 : 400)};
   transition: color 0.15s;
   border-left: 2px solid
-    ${({ active, theme }) => (active ? theme.colors.indigo10 : "transparent")};
+    ${({ active, theme }) => (active ? theme.colors.mauve : "transparent")};
 
   &:hover {
-    color: ${({ theme }) => theme.colors.indigo10};
+    color: ${({ theme }) => theme.colors.mauve};
   }
 `

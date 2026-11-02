@@ -1,3 +1,4 @@
+import { useTheme } from "@emotion/react"
 import styled from "@emotion/styled"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AiFillHeart, AiOutlineHeart } from "react-icons/ai"
@@ -14,6 +15,7 @@ type Props = {
 }
 
 const LikeButton: React.FC<Props> = ({ slug }) => {
+  const theme = useTheme()
   const queryClient = useQueryClient()
   const key = queryKey.likes(slug)
 
@@ -82,7 +84,7 @@ const LikeButton: React.FC<Props> = ({ slug }) => {
         aria-pressed={liked}
       >
         {liked ? (
-          <AiFillHeart size={18} color="#e11d48" />
+          <AiFillHeart size={18} color={theme.colors.red} />
         ) : (
           <AiOutlineHeart size={18} />
         )}{" "}
@@ -103,9 +105,9 @@ const Wrapper = styled.div`
     gap: 6px;
     padding: 6px 10px;
     border-radius: 9999px;
-    border: 1px solid ${({ theme }) => theme.colors.gray6};
+    border: 1px solid ${({ theme }) => theme.colors.surface1};
     background: ${surfaceColor};
-    color: ${({ theme }) => theme.colors.gray12};
+    color: ${({ theme }) => theme.colors.text};
     cursor: pointer;
   }
   button svg {
@@ -115,6 +117,6 @@ const Wrapper = styled.div`
   button[disabled] {
     opacity: 0.85;
     cursor: default;
-    border-color: ${({ theme }) => theme.colors.gray7};
+    border-color: ${({ theme }) => theme.colors.surface2};
   }
 `

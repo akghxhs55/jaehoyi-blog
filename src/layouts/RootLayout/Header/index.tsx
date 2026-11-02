@@ -2,6 +2,7 @@ import styled from "@emotion/styled"
 import { useRouter } from "next/router"
 import usePostQuery from "src/hooks/usePostQuery"
 import { getFeedHref } from "src/libs/utils/feedUrl"
+import { withAlpha } from "src/styles"
 import { zIndexes } from "src/styles/zIndexes"
 import Logo from "./Logo"
 import NavBar from "./NavBar"
@@ -46,8 +47,8 @@ const StyledWrapper = styled.div`
   position: sticky;
   top: 0;
   backdrop-filter: saturate(180%) blur(8px);
-  background-color: ${({ theme }) => theme.scheme === 'light' ? 'rgba(255,255,255,0.7)' : 'rgba(22,22,22,0.5)'};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.gray6};
+  background-color: ${({ theme }) => withAlpha(theme.colors.base, 70)};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.surface1};
   
   .container {
     display: grid;
@@ -64,7 +65,7 @@ const StyledWrapper = styled.div`
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: ${({ theme }) => theme.colors.gray11};
+      color: ${({ theme }) => theme.colors.subtext1};
       font-size: 0.95rem;
       text-align: center;
     }
@@ -86,9 +87,9 @@ const StyledWrapper = styled.div`
         height: 28px;
         border-radius: 9999px;
         padding: 0 10px;
-        background: ${({ theme }) => theme.colors.gray4};
-        border: 1px solid ${({ theme }) => theme.colors.gray6};
-        color: ${({ theme }) => theme.colors.gray12};
+        background: ${({ theme }) => theme.colors.mantle};
+        border: 1px solid ${({ theme }) => theme.colors.surface1};
+        color: ${({ theme }) => theme.colors.text};
         font-size: 0.9rem;
         outline: none;
         width: 180px;

@@ -64,7 +64,7 @@ const StyledWrapper = styled.div`
   }
   nav {
     margin-top: 1.5rem;
-    color: ${({ theme }) => theme.colors.gray11};
+    color: ${({ theme }) => theme.colors.subtext1};
     > .top {
       display: flex;
       margin-bottom: 0.75rem;
@@ -80,7 +80,7 @@ const StyledWrapper = styled.div`
         margin-bottom: 0.25rem;
         align-self: stretch;
         width: 1px;
-        background-color: ${({ theme }) => theme.colors.gray10};
+        background-color: ${({ theme }) => theme.colors.subtext1};
       }
       .date {
         margin-right: 0.5rem;

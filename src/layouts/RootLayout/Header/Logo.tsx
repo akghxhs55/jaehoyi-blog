@@ -35,7 +35,7 @@ const StyledWrapper = styled(Link)`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: ${({ theme }) => theme.colors.gray11};
+    color: ${({ theme }) => theme.colors.subtext1};
     font-size: 0.95rem;
   }
 `

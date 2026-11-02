@@ -88,11 +88,11 @@ const StyledWrapper = styled.div`
     .tag-mode-toggle {
       padding: 0.1rem 0.55rem;
       border-radius: 999px;
-      border: 1px solid ${({ theme }) => theme.colors.gray5};
+      border: 1px solid ${({ theme }) => theme.colors.surface1};
       font-size: 0.7rem;
       cursor: pointer;
-      background-color: ${({ theme }) => theme.colors.gray3};
-      color: ${({ theme }) => theme.colors.gray11};
+      background-color: ${({ theme }) => theme.colors.surface0};
+      color: ${({ theme }) => theme.colors.subtext1};
       transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
         opacity 0.15s ease;
       opacity: 0.5;
@@ -103,9 +103,9 @@ const StyledWrapper = styled.div`
       }
 
       &:hover {
-        background-color: ${({ theme }) => theme.colors.gray5};
-        border-color: ${({ theme }) => theme.colors.gray6};
-        color: ${({ theme }) => theme.colors.gray12};
+        background-color: ${({ theme }) => theme.colors.surface1};
+        border-color: ${({ theme }) => theme.colors.surface2};
+        color: ${({ theme }) => theme.colors.text};
       }
     }
   }
@@ -137,19 +137,19 @@ const StyledWrapper = styled.div`
       border-radius: 0.75rem;
       font-size: 0.875rem;
       line-height: 1.25rem;
-      color: ${({ theme }) => theme.colors.gray10};
+      color: ${({ theme }) => theme.colors.subtext1};
       flex-shrink: 0;
       cursor: pointer;
 
       :hover {
-        background-color: ${({ theme }) => theme.colors.gray4};
+        background-color: ${({ theme }) => theme.colors.surface0};
       }
       &[data-active="true"] {
-        color: white;
-        background-color: ${({ theme }) => theme.colors.blue9};
+        color: ${({ theme }) => theme.colors.base};
+        background-color: ${({ theme }) => theme.colors.mauve};
 
         :hover {
-          background-color: ${({ theme }) => theme.colors.blue9};
+          background-color: ${({ theme }) => theme.colors.mauve};
         }
       }
     }

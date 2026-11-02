@@ -71,12 +71,12 @@ const StyledWrapper = styled.div`
     gap: 0.75rem;
     align-items: center;
     border-radius: 1rem;
-    color: ${({ theme }) => theme.colors.gray11};
+    color: ${({ theme }) => theme.colors.subtext1};
     cursor: pointer;
 
     :hover {
-      color: ${({ theme }) => theme.colors.gray12};
-      background-color: ${({ theme }) => theme.colors.gray5};
+      color: ${({ theme }) => theme.colors.text};
+      background-color: ${({ theme }) => theme.colors.surface0};
     }
     .icon {
       font-size: 1.5rem;

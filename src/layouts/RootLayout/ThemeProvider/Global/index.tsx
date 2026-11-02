@@ -1,5 +1,6 @@
 import { Global as _Global, css, useTheme } from "@emotion/react"
 import { pretendard } from "src/assets"
+import { withAlpha } from "src/styles"
 import { respondMobile } from "src/styles/media"
 
 export const Global = () => {
@@ -16,8 +17,8 @@ export const Global = () => {
         body {
           margin: 0;
           padding: 0;
-          color: ${theme.colors.gray12};
-          background-color: ${theme.colors.gray2};
+          color: ${theme.colors.text};
+          background-color: ${theme.colors.mantle};
           font-family: ${pretendard.style.fontFamily};
           font-weight: ${pretendard.style.fontWeight};
           font-style: ${pretendard.style.fontStyle};
@@ -27,6 +28,26 @@ export const Global = () => {
         * {
           color-scheme: ${theme.scheme};
           box-sizing: border-box;
+        }
+
+        ::selection {
+          background-color: ${withAlpha(theme.colors.overlay2, 30)};
+        }
+
+        /* body raises specificity above nprogress.css, which loads later. */
+        body #nprogress .bar {
+          background: ${theme.colors.mauve};
+        }
+
+        body #nprogress .peg {
+          box-shadow:
+            0 0 10px ${theme.colors.mauve},
+            0 0 5px ${theme.colors.mauve};
+        }
+
+        body #nprogress .spinner-icon {
+          border-top-color: ${theme.colors.mauve};
+          border-left-color: ${theme.colors.mauve};
         }
 
         h1,
@@ -73,14 +94,14 @@ export const Global = () => {
           width: 100%;
           border: none;
           margin: 0;
-          border-top: 1px solid ${theme.colors.gray6};
+          border-top: 1px solid ${theme.colors.surface1};
         }
 
         a:focus-visible,
         button:focus-visible,
         input:focus-visible,
         textarea:focus-visible {
-          outline: 2px solid ${theme.colors.indigo10};
+          outline: 2px solid ${theme.colors.mauve};
           outline-offset: 2px;
           border-radius: 2px;
         }

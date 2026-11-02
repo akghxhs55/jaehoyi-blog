@@ -66,7 +66,7 @@ const StyledWrapper = styled.div`
           margin-bottom: 0.5rem;
           font-size: 0.875rem;
           line-height: 1.25rem;
-          color: ${({ theme }) => theme.colors.gray11};
+          color: ${({ theme }) => theme.colors.subtext1};
         }
         > .btm {
           font-size: 0.875rem;

@@ -139,26 +139,26 @@ const StyledWrapper = styled.div`
     width: 40px;
     height: 40px;
     padding: 0;
-    border: 1px solid ${({ theme }) => theme.colors.gray6};
+    border: 1px solid ${({ theme }) => theme.colors.surface1};
     border-radius: 8px;
     cursor: pointer;
-    background-color: ${({ theme }) => theme.colors.gray1 ?? 'transparent'};
-    color: ${({ theme }) => theme.colors.gray11};
+    background-color: ${({ theme }) => theme.colors.base};
+    color: ${({ theme }) => theme.colors.subtext1};
     box-sizing: border-box;
     text-decoration: none;
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
     flex: 0 0 auto; /* prevent shrinking within scroll container */
 
     &:hover:not([aria-disabled="true"]) {
-      background-color: ${({ theme }) => theme.colors.gray3};
-      border-color: ${({ theme }) => theme.colors.gray8};
+      background-color: ${({ theme }) => theme.colors.surface0};
+      border-color: ${({ theme }) => theme.colors.overlay0};
     }
     &:focus-visible {
-      outline: 2px solid ${({ theme }) => theme.colors.blue7};
+      outline: 2px solid ${({ theme }) => theme.colors.mauve};
       outline-offset: 2px;
     }
     &[aria-disabled="true"] {
-      color: ${({ theme }) => theme.colors.gray8};
+      color: ${({ theme }) => theme.colors.overlay0};
       cursor: default;
       opacity: 0.6;
     }
@@ -178,12 +178,12 @@ const StyledWrapper = styled.div`
     min-width: 40px;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid ${({ theme }) => theme.colors.gray6};
+    border: 1px solid ${({ theme }) => theme.colors.surface1};
     border-radius: 8px;
     cursor: pointer;
-    background-color: ${({ theme }) => theme.colors.gray1 ?? 'transparent'};
+    background-color: ${({ theme }) => theme.colors.base};
     font-size: 0.95rem;
-    color: ${({ theme }) => theme.colors.gray11};
+    color: ${({ theme }) => theme.colors.subtext1};
     box-sizing: border-box;
     font-variant-numeric: tabular-nums;
     -moz-font-feature-settings: 'tnum';
@@ -194,18 +194,18 @@ const StyledWrapper = styled.div`
     text-decoration: none;
 
     &:hover {
-      border-color: ${({ theme }) => theme.colors.gray8};
-      background-color: ${({ theme }) => theme.colors.gray3};
+      border-color: ${({ theme }) => theme.colors.overlay0};
+      background-color: ${({ theme }) => theme.colors.surface0};
     }
     &:focus-visible {
-      outline: 2px solid ${({ theme }) => theme.colors.blue7};
+      outline: 2px solid ${({ theme }) => theme.colors.mauve};
       outline-offset: 2px;
     }
     &[data-active="true"] {
       font-weight: 700;
-      color: white;
-      background-color: ${({ theme }) => theme.colors.blue9};
-      border-color: ${({ theme }) => theme.colors.blue9};
+      color: ${({ theme }) => theme.colors.base};
+      background-color: ${({ theme }) => theme.colors.mauve};
+      border-color: ${({ theme }) => theme.colors.mauve};
     }
   }
 
@@ -222,7 +222,7 @@ const StyledWrapper = styled.div`
   }
 
   .total {
-    color: ${({ theme }) => theme.colors.gray9};
+    color: ${({ theme }) => theme.colors.subtext1};
     font-size: 0.9rem;
     line-height: 1;
     user-select: none;

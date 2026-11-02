@@ -100,7 +100,7 @@ const StyledWrapper = styled(Link)`
     > .thumbnail {
       position: relative;
       width: 100%;
-      background-color: ${({ theme }) => theme.colors.gray2};
+      background-color: ${({ theme }) => theme.colors.mantle};
       padding-bottom: 66%;
 
       @media (min-width: 1024px) {
@@ -147,7 +147,7 @@ const StyledWrapper = styled(Link)`
         .content {
           font-size: 0.875rem;
           line-height: 1.25rem;
-          color: ${({ theme }) => theme.colors.gray10};
+          color: ${({ theme }) => theme.colors.subtext1};
           @media (min-width: 768px) {
             margin-left: 0;
           }
@@ -158,7 +158,7 @@ const StyledWrapper = styled(Link)`
           gap: 4px;
           font-size: 0.875rem;
           line-height: 1.25rem;
-          color: ${({ theme }) => theme.colors.gray10};
+          color: ${({ theme }) => theme.colors.subtext1};
           svg {
             vertical-align: middle;
             transform: translateY(-1px);

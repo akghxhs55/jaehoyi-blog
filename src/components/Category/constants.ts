@@ -1,18 +1,21 @@
+import { colors } from "src/styles"
+
+const { dark } = colors
+
+// Mocha's pastels keep the dark label legible on either scheme.
 export const COLOR_SET = [
-  "rgb(186 230 253)",
-  "rgb(254 205 211)",
-  "rgb(245 208 254)",
-  "rgb(221 214 254)",
-  "rgb(191 219 254)",
-  "rgb(204 251 241)",
-  "rgb(187 247 208)",
-  "rgb(254 249 195)",
-  "rgb(186 230 253)",
-  "rgb(254 202 202)",
-  "rgb(231 229 228)",
-  "rgb(226 232 240)",
-  "rgb(252 231 243)",
-  "rgb(233 213 255)",
-  "rgb(199 210 254)",
-  "rgb(209 250 229)",
+  dark.rosewater,
+  dark.flamingo,
+  dark.pink,
+  dark.mauve,
+  dark.red,
+  dark.maroon,
+  dark.peach,
+  dark.yellow,
+  dark.green,
+  dark.teal,
+  dark.sky,
+  dark.sapphire,
+  dark.blue,
+  dark.lavender,
 ]

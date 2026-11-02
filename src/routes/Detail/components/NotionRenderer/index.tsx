@@ -14,7 +14,6 @@ import { StyledWrapper } from "./styles"
 
 // Only pages rendered from Notion need these, unlike the feed.
 import "katex/dist/katex.min.css"
-import "prismjs/themes/prism-tomorrow.css"
 import "react-notion-x/src/styles.css"
 
 const OBSERVER_DEBOUNCE_MS = 80

@@ -22,7 +22,7 @@ const StyledWrapper = styled.span`
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 400;
-  color: ${({ theme }) => theme.colors.gray10};
-  background-color: ${({ theme }) => theme.colors.gray5};
+  color: ${({ theme }) => theme.colors.text};
+  background-color: ${({ theme }) => theme.colors.surface0};
   cursor: pointer;
 `

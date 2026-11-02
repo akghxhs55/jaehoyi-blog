@@ -51,11 +51,11 @@ const StyledWrapper = styled.div`
     border-radius: 1rem;
     outline-style: none;
     width: 100%;
-    background-color: ${({ theme }) => theme.colors.gray4};
+    background-color: ${({ theme }) => theme.colors.base};
     cursor: text;
 
     &:focus-within {
-      outline: 2px solid ${({ theme }) => theme.colors.indigo10};
+      outline: 2px solid ${({ theme }) => theme.colors.mauve};
       outline-offset: 2px;
     }
 

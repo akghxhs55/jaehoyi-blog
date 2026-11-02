@@ -2,6 +2,7 @@ import { ExtendedRecordMap } from "notion-types"
 import { useEffect, useMemo } from "react"
 import useScheme from "src/hooks/useScheme"
 import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
+import { colors } from "src/styles"
 
 const POLL_INTERVAL_MS = 100
 const POLL_TIMEOUT_MS = 5000
@@ -38,9 +39,25 @@ const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
       if (blocks.length === 0) return
 
       const { default: mermaid } = await import("mermaid")
+      const palette = colors[scheme]
       mermaid.initialize({
         startOnLoad: false,
-        theme: scheme === "dark" ? "dark" : "default",
+        theme: "base",
+        themeVariables: {
+          darkMode: scheme === "dark",
+          background: palette.mantle,
+          primaryColor: palette.surface0,
+          primaryBorderColor: palette.mauve,
+          primaryTextColor: palette.text,
+          secondaryColor: palette.surface1,
+          secondaryBorderColor: palette.blue,
+          tertiaryColor: palette.base,
+          tertiaryBorderColor: palette.overlay0,
+          lineColor: palette.overlay2,
+          noteBkgColor: palette.surface0,
+          noteBorderColor: palette.yellow,
+          noteTextColor: palette.text,
+        },
       })
 
       await Promise.all(

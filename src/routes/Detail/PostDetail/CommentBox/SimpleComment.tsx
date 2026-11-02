@@ -138,14 +138,14 @@ export default SimpleComment
 
 const StyledWrapper = styled.div`
   margin-top: 2rem;
-  border-top: 1px solid ${({ theme }) => theme.colors.gray6};
+  border-top: 1px solid ${({ theme }) => theme.colors.surface1};
   padding-top: 2rem;
 
   .comment-header {
     font-size: 1.25rem;
     font-weight: 700;
     margin-bottom: 1rem;
-    color: ${({ theme }) => theme.colors.gray12};
+    color: ${({ theme }) => theme.colors.text};
   }
 
   .comment-form {
@@ -158,16 +158,16 @@ const StyledWrapper = styled.div`
     .input-content {
       padding: 0.75rem;
       border-radius: 8px;
-      border: 1px solid ${({ theme }) => theme.colors.gray6};
-      background: ${({ theme }) => theme.colors.gray3};
-      color: ${({ theme }) => theme.colors.gray12};
+      border: 1px solid ${({ theme }) => theme.colors.surface1};
+      background: ${({ theme }) => theme.colors.mantle};
+      color: ${({ theme }) => theme.colors.text};
       font-size: 0.95rem;
       font-family: inherit;
       resize: vertical;
 
       &:focus {
         outline: none;
-        border-color: ${({ theme }) => theme.colors.blue9};
+        border-color: ${({ theme }) => theme.colors.mauve};
       }
     }
 
@@ -175,15 +175,15 @@ const StyledWrapper = styled.div`
       margin: 0;
       align-self: flex-end;
       font-size: 0.85rem;
-      color: ${({ theme }) => theme.colors.red10};
+      color: ${({ theme }) => theme.colors.red};
     }
 
     button {
       align-self: flex-end;
       padding: 0.5rem 1rem;
       border-radius: 6px;
-      background: ${({ theme }) => theme.colors.blue9};
-      color: white;
+      background: ${({ theme }) => theme.colors.mauve};
+      color: ${({ theme }) => theme.colors.base};
       border: none;
       font-weight: 600;
       cursor: pointer;
@@ -205,13 +205,13 @@ const StyledWrapper = styled.div`
     gap: 1.5rem;
 
     .loading {
-      color: ${({ theme }) => theme.colors.gray10};
+      color: ${({ theme }) => theme.colors.subtext1};
     }
 
     .comment-item {
       .meta {
         font-size: 0.85rem;
-        color: ${({ theme }) => theme.colors.gray10};
+        color: ${({ theme }) => theme.colors.subtext1};
         margin-bottom: 0.25rem;
         display: flex;
         gap: 0.5rem;
@@ -219,13 +219,13 @@ const StyledWrapper = styled.div`
 
         .author {
           font-weight: 600;
-          color: ${({ theme }) => theme.colors.gray12};
+          color: ${({ theme }) => theme.colors.text};
         }
       }
       .body {
         font-size: 1rem;
         line-height: 1.6;
-        color: ${({ theme }) => theme.colors.gray12};
+        color: ${({ theme }) => theme.colors.text};
         white-space: pre-wrap;
       }
     }
