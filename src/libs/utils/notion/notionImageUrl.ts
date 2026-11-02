@@ -46,9 +46,26 @@ export const getNotionThumbnailUrl = (
   }
 }
 
+// A bookmark's cover can be a file of the page it links to. Notion only serves
+// that file under the page's id, but react-notion-x rewrites the URL it passes
+// to the mapper with the bookmark's id, so read the original from the block.
+const getBookmarkCover = (url: string | undefined, block: Block) => {
+  const cover = block.type === "bookmark" && block.format?.bookmark_cover
+  if (!url || !cover) return undefined
+
+  try {
+    return new URL(url).pathname === new URL(cover).pathname ? cover : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export const createNotionImageUrlMapper =
   (pageId: string, signedUrls?: Record<string, string>) =>
   (url: string | undefined, block: Block) => {
+    const bookmarkCover = getBookmarkCover(url, block)
+    if (bookmarkCover) return bookmarkCover
+
     const signedUrl = signedUrls?.[block.id]
     // react-notion-x signs the URL before passing it here, so read the block.
     const source = [url, (block as ImageBlock).properties?.source?.[0]?.[0]].find(

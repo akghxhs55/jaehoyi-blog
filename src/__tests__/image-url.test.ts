@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 import type { Block } from "notion-types"
+import { defaultMapImageUrl } from "notion-utils"
 
 import { customMapImageUrl } from "../libs/utils/notion/customMapImageUrl"
 import {
@@ -179,6 +180,37 @@ describe("createNotionImageUrlMapper", () => {
     const url = "https://images.unsplash.com/photo"
 
     assert.equal(mapUrl(url, block()), url)
+  })
+
+  describe("bookmark blocks", () => {
+    const cover = `https://www.notion.so/image/${encodeURIComponent(source)}?table=block&id=linked-page&cache=v2`
+    const icon = "https://blog.test/apple-touch-icon.png"
+    const bookmark = block({
+      type: "bookmark",
+      format: { bookmark_cover: cover, bookmark_icon: icon },
+    } as Partial<Block>)
+
+    test("keeps the linked page's id on a cover uploaded to Notion", () => {
+      const mapUrl = createNotionImageUrlMapper("page-1")
+
+      // react-notion-x calls the default mapper before the custom one.
+      assert.equal(mapUrl(defaultMapImageUrl(cover, bookmark), bookmark), cover)
+    })
+
+    test("keeps a cover from another site", () => {
+      const mapUrl = createNotionImageUrlMapper("page-1")
+      const url = "https://example.com/og.png"
+      const externalBookmark = block({
+        type: "bookmark",
+        format: { bookmark_cover: url, bookmark_icon: icon },
+      } as Partial<Block>)
+
+      assert.equal(mapUrl(url, externalBookmark), url)
+    })
+
+    test("leaves the icon to the default mapping", () => {
+      assert.equal(createNotionImageUrlMapper("page-1")(icon, bookmark), icon)
+    })
   })
 })
 
