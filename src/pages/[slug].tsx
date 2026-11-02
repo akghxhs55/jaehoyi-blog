@@ -10,26 +10,8 @@ import { QueryClient, dehydrate } from "@tanstack/react-query"
 import { queryKey } from "src/constants/queryKey"
 import usePostQuery from "src/hooks/usePostQuery"
 import { getRecordMapExcerpt } from "src/libs/utils/notion/getRecordMapExcerpt"
+import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import { pruneRecordMap } from "src/libs/utils/notion/pruneRecordMap"
-
-const getNotionThumbnailMetaUrl = (url: string, blockId: string) => {
-  if (!/^https:\/\/(?:www\.)?notion\.so\/image\/attachment%3a/i.test(url)) {
-    return url
-  }
-
-  try {
-    const parsed = new URL(url)
-    const source = decodeURIComponent(parsed.pathname.slice("/image/".length))
-    const params = new URLSearchParams({
-      pageId: blockId,
-      blockId,
-      source,
-    })
-    return `${CONFIG.link}/api/notion-image?${params.toString()}`
-  } catch {
-    return url
-  }
-}
 
 export const getStaticPaths = async () => {
   const posts = await getPosts()
@@ -91,7 +73,10 @@ const DetailPage: NextPageWithLayout = () => {
   if (!post) return <CustomError />
 
   const image =
-    (post.thumbnail && getNotionThumbnailMetaUrl(post.thumbnail, post.id)) ||
+    (post.thumbnail &&
+      getNotionThumbnailUrl(post.thumbnail, post.id, {
+        baseUrl: CONFIG.link,
+      })) ||
     (CONFIG.ogImageGenerateURL
       ? `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(post.title)}.png`
       : CONFIG.profile.image)

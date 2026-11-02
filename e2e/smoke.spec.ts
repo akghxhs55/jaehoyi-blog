@@ -1,0 +1,260 @@
+import { expect, Page, test as base } from "@playwright/test"
+
+import {
+  CATEGORY,
+  CODE_TEXT,
+  DETAIL_SLUG,
+  DEV_TAG,
+  GAME_TAG,
+  SPOILER_TEXT,
+} from "./fixtures"
+
+const test = base.extend<{ pageErrors: void }>({
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = []
+      page.on("pageerror", (error) => errors.push(error.message))
+
+      await use()
+
+      expect(errors).toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+const postCards = (page: Page) => page.locator(".mid article")
+const tagLink = (page: Page, tag: string) =>
+  page.locator(".lt .list a", { hasText: tag })
+const tagMode = (page: Page) => page.locator(".lt .tag-mode-toggle")
+
+const expectUrl = (page: Page, expected: string) =>
+  expect
+    .poll(() => {
+      const url = new URL(page.url())
+      return decodeURIComponent(url.pathname + url.search).replace(/\+/g, " ")
+    })
+    .toBe(expected)
+
+test.describe("feed", () => {
+  test("lists public posts and paginates", async ({ page }) => {
+    await page.goto("/")
+
+    await expect(postCards(page)).toHaveCount(5)
+    await expect(page.getByText("Page 1 / 2")).toBeVisible()
+
+    await page.getByRole("link", { name: "Next page" }).click()
+
+    await expectUrl(page, "/page/2")
+    await expect(postCards(page)).toHaveCount(2)
+    await expect(page.getByText("Page 2 / 2")).toBeVisible()
+  })
+
+  test("searches posts", async ({ page }) => {
+    await page.goto("/")
+
+    const search = page.locator(".mid form input")
+    await search.fill("building")
+    await search.press("Enter")
+
+    await expectUrl(page, "/?q=building")
+    await expect(postCards(page)).toHaveCount(1)
+    await expect(postCards(page)).toContainText("Building this blog")
+  })
+
+  test("selects tags with AND and OR modes", async ({ page }) => {
+    await page.goto("/")
+
+    await tagLink(page, DEV_TAG).click()
+    await expectUrl(page, `/tag/${DEV_TAG}`)
+    await expect(postCards(page)).toHaveCount(2)
+
+    await tagLink(page, GAME_TAG).click()
+    await expectUrl(page, `/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
+    await expect(postCards(page)).toHaveCount(1)
+
+    await tagMode(page).click()
+    await expectUrl(page, `/?tag=${DEV_TAG}&tag=${GAME_TAG}&tagMode=or`)
+    await expect(postCards(page)).toHaveCount(3)
+
+    await page.reload()
+    await expect(tagMode(page)).toHaveText("OR")
+    await expect(postCards(page)).toHaveCount(3)
+    await expect(tagLink(page, DEV_TAG)).toHaveAttribute("data-active", "true")
+    await expect(tagLink(page, GAME_TAG)).toHaveAttribute("data-active", "true")
+
+    await tagLink(page, GAME_TAG).click()
+    await expectUrl(page, `/tag/${DEV_TAG}?tagMode=or`)
+
+    await tagLink(page, DEV_TAG).click()
+    await expectUrl(page, "/?tagMode=or")
+    await expect(postCards(page)).toHaveCount(5)
+  })
+
+  test("keeps the selected tags while searching", async ({ page }) => {
+    await page.goto(`/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
+    await expect(postCards(page)).toHaveCount(1)
+
+    const search = page.locator(".mid form input")
+    await search.fill("nothing matches this")
+    await search.press("Enter")
+
+    await expect(page.getByText("Nothing!")).toBeVisible()
+    await expect(tagLink(page, DEV_TAG)).toHaveAttribute("data-active", "true")
+    await expect(tagLink(page, GAME_TAG)).toHaveAttribute("data-active", "true")
+  })
+
+  test("filters by category", async ({ page }) => {
+    await page.goto("/")
+
+    await page.locator(".mid").getByText("All", { exact: true }).click()
+    await page.locator(".item", { hasText: CATEGORY }).click()
+
+    await expectUrl(page, `/category/${CATEGORY}`)
+    await expect(postCards(page)).toHaveCount(1)
+  })
+
+  test("opens a post from its card", async ({ page }) => {
+    await page.goto("/")
+
+    await postCards(page).first().click()
+
+    await expectUrl(page, `/${DETAIL_SLUG}`)
+    await expect(
+      page.getByRole("heading", { name: "Building this blog" })
+    ).toBeVisible()
+  })
+})
+
+test.describe("routing", () => {
+  for (const url of [
+    `/?tag=${encodeURIComponent(DEV_TAG)}`,
+    `/?tag=${encodeURIComponent(DEV_TAG)}&tag=${encodeURIComponent(GAME_TAG)}`,
+    `/?category=${encodeURIComponent(CATEGORY)}`,
+  ]) {
+    test(`serves ${decodeURIComponent(url)}`, async ({ request }) => {
+      const response = await request.get(url, { maxRedirects: 0 })
+
+      expect(response.status()).toBe(200)
+    })
+  }
+
+  test("redirects legacy page queries", async ({ request }) => {
+    const response = await request.get("/?page=2", { maxRedirects: 0 })
+
+    expect(response.status()).toBe(308)
+    expect(response.headers().location).toContain("/page/2")
+  })
+
+  test("shows documents hidden from the feed", async ({ page }) => {
+    await page.goto("/?q=Fixture post 8")
+    await expect(page.getByText("Nothing!")).toBeVisible()
+
+    const response = await page.goto("/detail-only")
+
+    expect(response?.status()).toBe(200)
+    await expect(page.getByText("Body of Fixture post 8")).toBeVisible()
+  })
+
+  test("hides private and unknown documents", async ({ request }) => {
+    expect((await request.get("/draft")).status()).toBe(404)
+    expect((await request.get("/no-such-post")).status()).toBe(404)
+    expect((await request.get("/tag/unknown")).status()).toBe(404)
+  })
+
+  test("sends security headers", async ({ request }) => {
+    const headers = (await request.get("/")).headers()
+
+    expect(headers["x-frame-options"]).toBe("DENY")
+    expect(headers["x-content-type-options"]).toBe("nosniff")
+  })
+
+  test("refuses revalidation without a token", async ({ request }) => {
+    expect((await request.get("/api/revalidate")).status()).toBe(401)
+  })
+})
+
+test.describe("post detail", () => {
+  test.beforeEach(async ({ context, page }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+    await page.goto(`/${DETAIL_SLUG}`)
+    await expect(page.getByText("Body of Building this blog")).toBeVisible()
+  })
+
+  test("highlights and copies code", async ({ page }) => {
+    const code = page.locator("pre.notion-code")
+
+    await expect(code.locator("span.token").first()).toBeVisible()
+    await expect(code).toContainText(CODE_TEXT)
+
+    await code.hover()
+    const copy = code.locator(".notion-code-copy-button")
+    await copy.click()
+
+    await expect(copy).toHaveAttribute("data-copied", "true")
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      CODE_TEXT
+    )
+  })
+
+  test("reveals spoilers with the mouse and the keyboard", async ({ page }) => {
+    const spoiler = page.locator(".notion-spoiler", { hasText: SPOILER_TEXT })
+
+    await expect(spoiler).toHaveAttribute("aria-expanded", "false")
+
+    await spoiler.click()
+    await expect(spoiler).toHaveAttribute("aria-expanded", "true")
+
+    await spoiler.press("Enter")
+    await expect(spoiler).toHaveAttribute("aria-expanded", "false")
+  })
+
+  test("navigates with the table of contents", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 300 })
+
+    const entry = page.locator("aside nav div", { hasText: "Second section" })
+    await entry.click()
+
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0)
+  })
+
+  test("likes a post and remembers it", async ({ page }) => {
+    await page.getByRole("button", { name: "Like this post" }).click()
+
+    const liked = page.getByRole("button", { name: "Unlike this post" })
+    await expect(liked).toHaveAttribute("aria-pressed", "true")
+
+    await page.reload()
+    await expect(
+      page.getByRole("button", { name: "Unlike this post" })
+    ).toBeVisible()
+
+    await page.getByRole("button", { name: "Unlike this post" }).click()
+    await expect(
+      page.getByRole("button", { name: "Like this post" })
+    ).toBeVisible()
+  })
+
+  test("posts a comment as plain text", async ({ page }) => {
+    await page.getByPlaceholder("Name (optional)").fill("<b>Reader</b>")
+    await page.getByPlaceholder("Leave a comment...").fill("<i>Nice</i> post")
+    await page.getByRole("button", { name: "Post Comment" }).click()
+
+    const comment = page.locator(".comment-item").first()
+    await expect(comment.locator(".author")).toHaveText("Reader")
+    await expect(comment.locator(".body")).toHaveText("<i>Nice</i> post")
+    await expect(page.getByPlaceholder("Leave a comment...")).toHaveValue("")
+  })
+})
+
+test("switches and remembers the color scheme", async ({ page }) => {
+  await page.goto("/")
+
+  await page.getByText("☀️").click()
+  await expect(page.getByText("🌙")).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByText("🌙")).toBeVisible()
+})

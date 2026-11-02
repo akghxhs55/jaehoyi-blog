@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { CONFIG } from "site.config"
 import { formatDate } from "src/libs/utils"
+import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import Tag from "../../../components/Tag"
 import { TPost } from "../../../types"
 import Image from "next/image"
@@ -16,31 +17,10 @@ type Props = {
   likeCount?: number
 }
 
-const isNotionAttachmentImage = (url: string) =>
-  /^https:\/\/(?:www\.)?notion\.so\/image\/attachment%3a/i.test(url)
-
-const getNotionThumbnailUrl = (url: string, blockId: string) => {
-  if (!isNotionAttachmentImage(url)) return url
-
-  try {
-    const parsed = new URL(url)
-    const source = decodeURIComponent(parsed.pathname.slice("/image/".length))
-    const params = new URLSearchParams({
-      pageId: blockId,
-      blockId,
-      source,
-      optimize: "1",
-    })
-    return `/api/notion-image?${params.toString()}`
-  } catch {
-    return url
-  }
-}
-
 const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
   const category = (data.category && data.category?.[0]) || undefined
   const thumbnailUrl = data.thumbnail
-    ? getNotionThumbnailUrl(data.thumbnail, data.id)
+    ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
   // Fallback: if likeCount not provided, fetch per-card

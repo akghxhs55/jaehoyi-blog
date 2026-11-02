@@ -50,14 +50,14 @@ async function ensureKv() {
 const memoryCounts = new Map<string, number>()
 const memoryLiked = new Map<string, Set<string>>()
 
-function getUid(req: NextApiRequest, res: NextApiResponse): string {
-  let uid = (getCookie("lid", { req, res }) as string) || ""
+async function getUid(req: NextApiRequest, res: NextApiResponse): Promise<string> {
+  let uid = (await getCookie("lid", { req, res })) || ""
   if (!uid) {
     // Generate a simple UID
     uid = (global as any).crypto?.randomUUID?.() || Math.random().toString(36).slice(2)
     // 2 years expiry
     const maxAge = 60 * 60 * 24 * 365 * 2
-    setCookie("lid", uid, {
+    await setCookie("lid", uid, {
       req,
       res,
       httpOnly: true,
@@ -108,7 +108,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       // Determine if current user already liked
-      const uid = getUid(req, res)
+      const uid = await getUid(req, res)
       let liked = false
       try {
         if (kv) {
@@ -174,7 +174,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           liked = !!nextLiked
         } else {
           // Full server-side membership check (legacy mode)
-          const uid = getUid(req, res)
+          const uid = await getUid(req, res)
           const isMember = await kv.sismember(usersKey, uid)
           if (isMember) {
             await kv.srem(usersKey, uid)
@@ -199,7 +199,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           memoryCounts.set(keyCount, likes)
           liked = !!nextLiked
         } else {
-          const uid = getUid(req, res)
+          const uid = await getUid(req, res)
           const set = memoryLiked.get(slug) || new Set<string>()
           if (set.has(uid)) {
             set.delete(uid)

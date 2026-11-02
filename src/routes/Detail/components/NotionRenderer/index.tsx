@@ -2,12 +2,12 @@ import dynamic from "next/dynamic"
 import Image from "next/image"
 import type { ImageProps } from "next/image"
 import Link from "next/link"
-import { Block, ExtendedRecordMap } from "notion-types"
-import { defaultMapImageUrl } from "notion-utils"
+import { ExtendedRecordMap } from "notion-types"
 import useScheme from "src/hooks/useScheme"
+import { createNotionImageUrlMapper } from "src/libs/utils/notion/notionImageUrl"
 
 // used for rendering equations (optional)
-import { FC, useCallback, useEffect, useRef } from "react"
+import { FC, useEffect, useMemo, useRef } from "react"
 import styled from "@emotion/styled"
 import Prism from "prismjs/prism"
 import 'prismjs/components/prism-markup-templating.js'
@@ -104,23 +104,8 @@ type Props = {
 const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
   const [scheme] = useScheme()
   const containerRef = useRef<HTMLDivElement>(null)
-  const mapImageUrl = useCallback(
-    (url: string | undefined, block: Block) => {
-      const signedUrl = recordMap.signed_urls?.[block.id]
-      const source = url?.startsWith("attachment:") ? url : undefined
-
-      if (signedUrl || source) {
-        const params = new URLSearchParams({
-          pageId,
-          blockId: block.id,
-          ...(signedUrl && { signedUrl }),
-          ...(source && { source }),
-        })
-        return `/api/notion-image?${params.toString()}`
-      }
-
-      return defaultMapImageUrl(url, block)
-    },
+  const mapImageUrl = useMemo(
+    () => createNotionImageUrlMapper(pageId, recordMap.signed_urls),
     [pageId, recordMap]
   )
 

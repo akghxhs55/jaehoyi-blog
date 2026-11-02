@@ -1,7 +1,9 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 
-const cacheDir = path.join(process.cwd(), ".next", "cache", "notion")
+const cacheDir =
+  process.env.NOTION_CACHE_DIR ||
+  path.join(process.cwd(), ".next", "cache", "notion")
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const isVercelRuntime = Boolean(process.env.VERCEL)
