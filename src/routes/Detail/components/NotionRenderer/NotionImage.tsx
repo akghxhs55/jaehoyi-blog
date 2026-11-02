@@ -16,16 +16,18 @@ const showOriginalImage = (event: SyntheticEvent<HTMLImageElement>) => {
   image.src = originalSrc
 }
 
-// react-notion-x knows the display height at most, never the width, so these
-// images keep their CSS layout. Only the optimized sources come from next/image.
+// These images keep their CSS layout, which width and height only give a ratio
+// to reserve space with. Only the optimized sources come from next/image.
 const NotionImage = ({
   alt = "",
   className,
+  height,
   loading,
   onLoad,
   sizes = DEFAULT_SIZES,
   src,
   style,
+  width,
 }: ImageProps) => {
   const source = typeof src === "string" ? src : ""
   const optimized = OPTIMIZE_PARAM.test(source)
@@ -44,6 +46,7 @@ const NotionImage = ({
       alt={alt}
       className={className}
       data-original-src={optimized && source.replace(OPTIMIZE_PARAM, "")}
+      height={height}
       loading={loading === "eager" ? "eager" : "lazy"}
       onError={showOriginalImage}
       onLoad={onLoad}
@@ -51,6 +54,7 @@ const NotionImage = ({
       srcSet={optimized?.srcSet}
       src={optimized?.src ?? source}
       style={style}
+      width={width}
     />
   )
 }

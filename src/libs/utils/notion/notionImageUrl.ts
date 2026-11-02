@@ -1,5 +1,10 @@
-import { Block, ImageBlock } from "notion-types"
-import { defaultMapImageUrl } from "notion-utils"
+import {
+  Block,
+  ExtendedRecordMap,
+  ImageBlock,
+  PreviewImage,
+} from "notion-types"
+import { defaultMapImageUrl, getBlockValue } from "notion-utils"
 
 // Notion refuses these through next/image, so they need a signed URL. Files
 // uploaded long ago have an S3 address instead of an attachment id.
@@ -11,6 +16,9 @@ const notionFileSourcePattern =
 
 // The optimizer would freeze a GIF, and the image API refuses SVG.
 const unoptimizedImagePattern = /\.(?:gif|svg)(?:\?|$)/i
+
+// Only the ratio matters: CSS sets the displayed width.
+const PREVIEW_WIDTH = 1000
 
 export const isValidNotionFileSource = (source: string) =>
   source.length <= 2048 && notionFileSourcePattern.test(source)
@@ -71,3 +79,31 @@ export const createNotionImageUrlMapper =
 
     return defaultMapImageUrl(url, block)
   }
+
+/**
+ * Gives each image block a size, so the browser can reserve its space before
+ * the image loads. Notion's aspect ratio matches the file, unlike block_height.
+ * react-notion-x looks these up by the URL that mapImageUrl returns.
+ */
+export const getImagePreviews = (
+  recordMap: ExtendedRecordMap,
+  mapImageUrl: ReturnType<typeof createNotionImageUrlMapper>
+) =>
+  Object.fromEntries(
+    Object.values(recordMap.block).flatMap((entry) => {
+      const block = getBlockValue(entry)
+      if (block?.type !== "image") return []
+
+      const source = (block as ImageBlock).properties?.source?.[0]?.[0]
+      const aspectRatio = block.format?.block_aspect_ratio
+      const url = source && aspectRatio && mapImageUrl(source, block)
+      if (!url) return []
+
+      const preview: PreviewImage = {
+        originalWidth: PREVIEW_WIDTH,
+        originalHeight: Math.round(PREVIEW_WIDTH * aspectRatio),
+        dataURIBase64: "",
+      }
+      return [[url, preview]]
+    })
+  )

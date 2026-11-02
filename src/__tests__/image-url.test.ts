@@ -5,8 +5,10 @@ import type { Block } from "notion-types"
 import { customMapImageUrl } from "../libs/utils/notion/customMapImageUrl"
 import {
   createNotionImageUrlMapper,
+  getImagePreviews,
   getNotionThumbnailUrl,
 } from "../libs/utils/notion/notionImageUrl"
+import { BLOCK_SHAPES, makeRecordMap } from "./helpers/notionRecordMap"
 
 const block = (overrides: Partial<Block> = {}) =>
   ({ id: "block-1", parent_table: "collection", ...overrides }) as Block
@@ -177,5 +179,42 @@ describe("createNotionImageUrlMapper", () => {
     const url = "https://images.unsplash.com/photo"
 
     assert.equal(mapUrl(url, block()), url)
+  })
+})
+
+describe("getImagePreviews", () => {
+  const image = (id: string, format?: object) => ({
+    id,
+    type: "image",
+    properties: { source: [[source]] },
+    format,
+  })
+
+  for (const shape of BLOCK_SHAPES) {
+    test(`sizes images of a ${shape} record map by their aspect ratio`, () => {
+      const recordMap = makeRecordMap(
+        [image("a", { block_aspect_ratio: 0.5625, block_height: 512 })],
+        shape
+      )
+      const mapUrl = createNotionImageUrlMapper("page-1")
+      const url = mapUrl(source, block({ id: "a" })) as string
+
+      assert.deepEqual(getImagePreviews(recordMap, mapUrl), {
+        [url]: { originalWidth: 1000, originalHeight: 563, dataURIBase64: "" },
+      })
+    })
+  }
+
+  test("skips other blocks and images without an aspect ratio", () => {
+    const recordMap = makeRecordMap([
+      { id: "page", type: "page" },
+      image("a", { block_width: 300 }),
+      image("b"),
+    ])
+
+    assert.deepEqual(
+      getImagePreviews(recordMap, createNotionImageUrlMapper("page-1")),
+      {}
+    )
   })
 })

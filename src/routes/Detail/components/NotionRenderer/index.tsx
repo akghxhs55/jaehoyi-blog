@@ -4,7 +4,10 @@ import { ExtendedRecordMap } from "notion-types"
 import { FC, MouseEvent, TransitionEvent, useEffect, useMemo, useRef } from "react"
 import useScheme from "src/hooks/useScheme"
 import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
-import { createNotionImageUrlMapper } from "src/libs/utils/notion/notionImageUrl"
+import {
+  createNotionImageUrlMapper,
+  getImagePreviews,
+} from "src/libs/utils/notion/notionImageUrl"
 import { enhanceNotionDom, markScrollableCodeBlocks } from "./enhanceNotionDom"
 import NotionImage from "./NotionImage"
 import { StyledWrapper } from "./styles"
@@ -98,6 +101,13 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     () => createNotionImageUrlMapper(pageId, recordMap.signed_urls),
     [pageId, recordMap]
   )
+  const recordMapWithPreviews = useMemo(
+    () => ({
+      ...recordMap,
+      preview_images: getImagePreviews(recordMap, mapImageUrl),
+    }),
+    [mapImageUrl, recordMap]
+  )
   const hasCode = useMemo(
     () => getCodeLanguages(recordMap).size > 0,
     [recordMap]
@@ -158,11 +168,12 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     >
       <_NotionRenderer
         darkMode={scheme === "dark"}
-        recordMap={recordMap}
+        recordMap={recordMapWithPreviews}
         components={COMPONENTS}
         mapImageUrl={mapImageUrl}
         mapPageUrl={mapPageUrl}
         forceCustomImages
+        previewImages
       />
     </StyledWrapper>
   )
