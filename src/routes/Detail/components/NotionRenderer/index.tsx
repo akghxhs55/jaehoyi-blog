@@ -3,10 +3,16 @@ import Link from "next/link"
 import { ExtendedRecordMap } from "notion-types"
 import { FC, MouseEvent, TransitionEvent, useEffect, useMemo, useRef } from "react"
 import useScheme from "src/hooks/useScheme"
+import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
 import { createNotionImageUrlMapper } from "src/libs/utils/notion/notionImageUrl"
 import { enhanceNotionDom, markScrollableCodeBlocks } from "./enhanceNotionDom"
 import NotionImage from "./NotionImage"
 import { StyledWrapper } from "./styles"
+
+// Only pages rendered from Notion need these, unlike the feed.
+import "katex/dist/katex.min.css"
+import "prismjs/themes/prism-tomorrow.css"
+import "react-notion-x/src/styles.css"
 
 const OBSERVER_DEBOUNCE_MS = 80
 
@@ -92,6 +98,10 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     () => createNotionImageUrlMapper(pageId, recordMap.signed_urls),
     [pageId, recordMap]
   )
+  const hasCode = useMemo(
+    () => getCodeLanguages(recordMap).size > 0,
+    [recordMap]
+  )
 
   useEffect(() => {
     const root = containerRef.current
@@ -99,10 +109,13 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
 
     const observeOptions = { childList: true, subtree: true }
     let debounceTimer: ReturnType<typeof setTimeout> | undefined
+    let highlightCode: ((root: HTMLElement) => void) | undefined
+    let isCanceled = false
 
     const enhance = () => {
       // Disconnect to avoid reacting to our own DOM changes
       observer.disconnect()
+      highlightCode?.(root)
       enhanceNotionDom(root)
       observer.observe(root, observeOptions)
     }
@@ -118,12 +131,24 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     enhance()
     window.addEventListener("resize", handleResize)
 
+    if (hasCode) {
+      import("./highlightCode")
+        .then((module) => {
+          if (isCanceled) return
+
+          highlightCode = module.highlightCode
+          enhance()
+        })
+        .catch((error) => console.warn(error))
+    }
+
     return () => {
+      isCanceled = true
       clearTimeout(debounceTimer)
       observer.disconnect()
       window.removeEventListener("resize", handleResize)
     }
-  }, [recordMap])
+  }, [hasCode, recordMap])
 
   return (
     <StyledWrapper

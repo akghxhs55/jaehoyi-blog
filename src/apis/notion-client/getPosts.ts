@@ -57,7 +57,11 @@ async function getPostsFromNotion(): Promise<TPosts> {
   const api = new NotionAPI()
 
   const response = await withNotionRetry(() =>
-    api.getPage(pageId, { ofetchOptions: getNotionFetchOptions() })
+    // Thumbnails are signed when requested, so nothing reads signed_urls here.
+    api.getPage(pageId, {
+      ofetchOptions: getNotionFetchOptions(),
+      signFileUrls: false,
+    })
   )
 
   const { block } = response

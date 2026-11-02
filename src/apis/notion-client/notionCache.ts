@@ -18,6 +18,12 @@ const notionUserAgent =
   process.env.NOTION_USER_AGENT ||
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36"
 
+// Waiting cannot help with these: the directory will not become writable.
+const unwritableErrorCodes = new Set(["EACCES", "ENOTDIR", "EROFS"])
+
+const isUnwritableError = (error: unknown) =>
+  unwritableErrorCodes.has((error as NodeJS.ErrnoException).code ?? "")
+
 async function readCacheFile<T>(filePath: string, ttlMs: number) {
   try {
     const raw = await fs.readFile(filePath, "utf8")
@@ -58,7 +64,9 @@ async function acquireLock(
         await handle.close().catch(() => undefined)
         await fs.unlink(lockPath).catch(() => undefined)
       }
-    } catch {
+    } catch (error) {
+      if (isUnwritableError(error)) return null
+
       try {
         const stat = await fs.stat(lockPath)
         if (Date.now() - stat.mtimeMs > staleMs) {

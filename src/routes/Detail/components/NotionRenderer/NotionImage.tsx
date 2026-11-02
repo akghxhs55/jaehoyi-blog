@@ -1,36 +1,56 @@
-import Image from "next/image"
+import { getImageProps } from "next/image"
 import type { ImageProps } from "next/image"
+import type { SyntheticEvent } from "react"
 
-const NotionImage = ({ width, height, fill, ...props }: ImageProps) => {
-  const src = typeof props.src === "string" ? props.src : ""
-  const isAnimatedGif = src.toLowerCase().includes(".gif")
-  const isNotionImageProxy = src.startsWith("/api/notion-image?")
-  const alt = props.alt || ""
+const DEFAULT_SIZES = "(max-width: 768px) calc(100vw - 2rem), 800px"
+const IMAGE_QUALITY = 75
+const OPTIMIZE_PARAM = /&optimize=1(?=&|$)/
 
-  if (!width || !height) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        alt={alt}
-        className={props.className}
-        loading={props.loading === "eager" ? "eager" : "lazy"}
-        onLoad={props.onLoad}
-        src={src}
-        style={props.style}
-      />
-    )
-  }
+/** Falls back to the original when the optimizer cannot load an image. */
+const showOriginalImage = (event: SyntheticEvent<HTMLImageElement>) => {
+  const image = event.currentTarget
+  const { originalSrc } = image.dataset
+  if (!originalSrc || !image.srcset) return
+
+  image.removeAttribute("srcset")
+  image.src = originalSrc
+}
+
+// react-notion-x knows the display height at most, never the width, so these
+// images keep their CSS layout. Only the optimized sources come from next/image.
+const NotionImage = ({
+  alt = "",
+  className,
+  loading,
+  onLoad,
+  sizes = DEFAULT_SIZES,
+  src,
+  style,
+}: ImageProps) => {
+  const source = typeof src === "string" ? src : ""
+  const optimized = OPTIMIZE_PARAM.test(source)
+    ? getImageProps({
+        alt,
+        fill: true,
+        quality: IMAGE_QUALITY,
+        sizes,
+        src: source,
+      }).props
+    : undefined
 
   return (
-    <Image
-      {...props}
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       alt={alt}
-      fill={fill}
-      width={width}
-      height={height}
-      sizes={props.sizes || "(max-width: 768px) calc(100vw - 2rem), 800px"}
-      quality={props.quality || 75}
-      unoptimized={props.unoptimized || isAnimatedGif || isNotionImageProxy}
+      className={className}
+      data-original-src={optimized && source.replace(OPTIMIZE_PARAM, "")}
+      loading={loading === "eager" ? "eager" : "lazy"}
+      onError={showOriginalImage}
+      onLoad={onLoad}
+      sizes={optimized?.sizes}
+      srcSet={optimized?.srcSet}
+      src={optimized?.src ?? source}
+      style={style}
     />
   )
 }

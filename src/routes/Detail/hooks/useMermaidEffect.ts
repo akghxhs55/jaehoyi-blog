@@ -1,5 +1,7 @@
-import { useEffect } from "react"
+import { ExtendedRecordMap } from "notion-types"
+import { useEffect, useMemo } from "react"
 import useScheme from "src/hooks/useScheme"
+import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
 
 const POLL_INTERVAL_MS = 100
 const POLL_TIMEOUT_MS = 5000
@@ -18,10 +20,16 @@ const waitForMermaidBlocks = async (isCanceled: () => boolean) => {
   return []
 }
 
-const useMermaidEffect = (postId: string) => {
+const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
   const [scheme] = useScheme()
+  const hasMermaid = useMemo(
+    () => getCodeLanguages(recordMap).has("mermaid"),
+    [recordMap]
+  )
 
   useEffect(() => {
+    if (!hasMermaid) return
+
     let canceled = false
     const isCanceled = () => canceled
 
@@ -61,7 +69,7 @@ const useMermaidEffect = (postId: string) => {
     return () => {
       canceled = true
     }
-  }, [postId, scheme])
+  }, [hasMermaid, postId, scheme])
 }
 
 export default useMermaidEffect

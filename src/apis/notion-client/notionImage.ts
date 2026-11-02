@@ -1,5 +1,6 @@
 import { NotionAPI } from "notion-client"
 
+import { isValidNotionFileSource } from "src/libs/utils/notion/notionImageUrl"
 import { clearRecordMapCache, getRecordMap } from "./getRecordMap"
 import { getNotionFetchOptions, withNotionRetry } from "./notionCache"
 
@@ -18,11 +19,7 @@ type ResolveImageOptions = {
   source?: string
 }
 
-const notionFileSourcePattern =
-  /^(?:attachment:[0-9a-f-]{36}:|https:\/\/prod-files-secure\.s3\.us-west-2\.amazonaws\.com\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/).+$/i
-
-export const isValidNotionFileSource = (source: string) =>
-  source.length <= 2048 && notionFileSourcePattern.test(source)
+export { isValidNotionFileSource }
 
 const getNotionFileProxyUrl = (source: string, blockId: string) => {
   const url = new URL(

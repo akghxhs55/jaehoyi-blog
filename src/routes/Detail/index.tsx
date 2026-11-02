@@ -9,7 +9,7 @@ type Props = {
 }
 
 const Detail: React.FC<Props> = ({ post }) => {
-  useMermaidEffect(post.id)
+  useMermaidEffect(post.id, post.recordMap)
 
   const type = post.type[0]
 

@@ -12,12 +12,15 @@ import {
 
 const redis = installFakeRedis()
 const notion = {
-  getPage: mock.fn(async (_id: string): Promise<unknown> => makeCollectionPage([])),
+  getPage: mock.fn(
+    async (_id: string, _options?: unknown): Promise<unknown> =>
+      makeCollectionPage([])
+  ),
 }
 
 mockModule("notion-client", {
   NotionAPI: class {
-    getPage = (id: string) => notion.getPage(id)
+    getPage = (id: string, options?: unknown) => notion.getPage(id, options)
   },
 })
 
@@ -109,6 +112,18 @@ test("requests the configured root page", async () => {
   assert.equal(
     notion.getPage.mock.calls[0].arguments[0].replace(/-/g, ""),
     ROOT_ID.replace(/-/g, "")
+  )
+})
+
+test("does not sign file URLs that nothing reads", async () => {
+  const { getPosts } = await loadPosts()
+
+  await getPosts()
+
+  assert.deepEqual(
+    (notion.getPage.mock.calls[0].arguments[1] as { signFileUrls: boolean })
+      .signFileUrls,
+    false
   )
 })
 

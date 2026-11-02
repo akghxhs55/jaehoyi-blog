@@ -104,6 +104,19 @@ describe("withNotionFileCache", () => {
     await assert.rejects(fs.stat(path.join(cacheDir, "key.json")))
   })
 
+  test("does not wait for a lock it can never create", async (t) => {
+    t.mock.method(fs, "mkdir", async () => {
+      throw Object.assign(new Error("read-only"), { code: "EROFS" })
+    })
+    const startedAt = Date.now()
+
+    assert.equal(
+      await withNotionFileCache("key", hourMs, async () => "uncached"),
+      "uncached"
+    )
+    assert.ok(Date.now() - startedAt < 200)
+  })
+
   test("replaces a stale lock", async () => {
     const lockPath = path.join(cacheDir, "key.lock")
     const old = new Date(Date.now() - 60_000)

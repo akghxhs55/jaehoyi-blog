@@ -8,17 +8,10 @@ import { CONFIG } from "site.config"
 import { RootLayout } from "src/layouts"
 
 import "nprogress/nprogress.css"
-import "katex/dist/katex.min.css"
 
 // Emotion SSR: provide cache to keep classNames stable across SSR/CSR
 import { CacheProvider, EmotionCache } from "@emotion/react"
 import createEmotionCache from "src/libs/emotion/createEmotionCache"
-
-// core styles shared by all of react-notion-x (required)
-import "react-notion-x/src/styles.css"
-
-// used for code syntax highlighting (optional)
-import "prismjs/themes/prism-tomorrow.css"
 
 Router.events.on("routeChangeStart", () => NProgress.start())
 Router.events.on("routeChangeComplete", () => NProgress.done())

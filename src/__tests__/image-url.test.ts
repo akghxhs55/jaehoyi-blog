@@ -134,6 +134,44 @@ describe("createNotionImageUrlMapper", () => {
     assert.equal(url.searchParams.has("signedUrl"), false)
   })
 
+  // react-notion-x replaces the URL with the signed one before calling the mapper.
+  const imageBlock = (fileSource: string) =>
+    block({ properties: { source: [[fileSource]] } } as Partial<Block>)
+  const signedUrl = "https://file.notion.so/image.png"
+
+  test("optimizes uploaded files by a URL that outlives their signature", () => {
+    const mapUrl = createNotionImageUrlMapper("page-1", {
+      "block-1": signedUrl,
+    })
+    const url = new URL(
+      mapUrl(signedUrl, imageBlock(source)) as string,
+      "https://blog.test"
+    )
+
+    assert.equal(url.searchParams.get("source"), source)
+    assert.equal(url.searchParams.get("optimize"), "1")
+    assert.equal(url.searchParams.has("signedUrl"), false)
+  })
+
+  test("leaves GIF and SVG uploads unoptimized", () => {
+    const mapUrl = createNotionImageUrlMapper("page-1", {
+      "block-1": signedUrl,
+    })
+
+    for (const extension of ["gif", "GIF", "svg"]) {
+      const url = new URL(
+        mapUrl(
+          signedUrl,
+          imageBlock(source.replace("png", extension))
+        ) as string,
+        "https://blog.test"
+      )
+
+      assert.equal(url.searchParams.has("optimize"), false)
+      assert.equal(url.searchParams.get("signedUrl"), signedUrl)
+    }
+  })
+
   test("leaves other images to the default Notion mapping", () => {
     const mapUrl = createNotionImageUrlMapper("page-1", {})
     const url = "https://images.unsplash.com/photo"

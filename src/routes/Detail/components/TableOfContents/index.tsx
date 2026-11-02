@@ -9,6 +9,7 @@ type Props = {
 }
 
 const HEADER_HEIGHT = 56
+const VISIBLE_VIEWPORT_QUERY = "(min-width: 1280px)"
 
 const getHeading = (id: string) =>
   document.querySelector<HTMLElement>(`.notion-block-${id.replace(/-/g, "")}`)
@@ -37,9 +38,23 @@ const TableOfContents: FC<Props> = ({ pageId, recordMap }) => {
       setActiveId(currentId)
     }
 
-    handleScroll()
-    window.addEventListener("scroll", handleScroll, { passive: true })
-    return () => window.removeEventListener("scroll", handleScroll)
+    const viewport = window.matchMedia(VISIBLE_VIEWPORT_QUERY)
+
+    const syncScrollListener = () => {
+      window.removeEventListener("scroll", handleScroll)
+      if (!viewport.matches) return
+
+      handleScroll()
+      window.addEventListener("scroll", handleScroll, { passive: true })
+    }
+
+    syncScrollListener()
+    viewport.addEventListener("change", syncScrollListener)
+
+    return () => {
+      viewport.removeEventListener("change", syncScrollListener)
+      window.removeEventListener("scroll", handleScroll)
+    }
   }, [toc])
 
   const handleClick = (id: string) => {

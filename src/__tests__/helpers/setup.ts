@@ -37,3 +37,12 @@ mock.module("next/font/google", {
   exports: { Noto_Color_Emoji: fakeFont },
 } as never)
 mock.module("next/font/local", { exports: { default: fakeFont } } as never)
+
+// Stylesheets are handled by the Next.js bundler, and Node cannot load them.
+for (const stylesheet of [
+  "katex/dist/katex.min.css",
+  "prismjs/themes/prism-tomorrow.css",
+  "react-notion-x/src/styles.css",
+]) {
+  mock.module(stylesheet, { exports: {} } as never)
+}
