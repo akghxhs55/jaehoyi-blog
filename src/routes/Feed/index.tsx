@@ -11,7 +11,6 @@ import ProfileCard from "./ProfileCard"
 import ServiceCard from "./ServiceCard"
 import ContactCard from "./ContactCard"
 import PostList from "./PostList"
-import PinnedPosts from "./PostList/PinnedPosts"
 import { TPost } from "src/types"
 import { useRouter } from "next/router"
 import { filterPosts } from "./PostList/filterPosts"
@@ -60,8 +59,8 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
       pathname = `/tag/${encodeURIComponent(tag)}`
       delete (query as any).tag
     } else {
-      // Clean up empty parameters if they exist
-      delete (query as any).tag
+      // Clean up empty parameters if they exist, but keep a multi-tag selection
+      if (!Array.isArray(tag)) delete (query as any).tag
       delete (query as any).category
     }
     return { pathname, query }
@@ -106,29 +105,13 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    const query = { ...router.query }
-    const tag = query.tag
-    const category = query.category as string | undefined
+    // Route-based navigation: keep current context (tag/category) if present
+    // and reset the page when performing a new search
+    const { pathname, query } = getBaseDetail()
 
     const nextQ = inputQ?.trim() || ""
     if (nextQ) (query as any).q = nextQ
     else delete (query as any).q
-
-    // Reset page when performing a new search
-    delete (query as any).page
-
-    // Route-based navigation: keep current context (tag/category) if present
-    let pathname = "/"
-    if (category && typeof category === "string" && category.trim().length > 0) {
-      pathname = `/category/${encodeURIComponent(category)}`
-      delete (query as any).category
-    } else if (tag && typeof tag === "string" && tag.trim().length > 0) {
-      pathname = `/tag/${encodeURIComponent(tag)}`
-      delete (query as any).tag
-    } else {
-      delete (query as any).tag
-      delete (query as any).category
-    }
 
     router.push({ pathname, query })
   }
@@ -184,7 +167,6 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
         </div>
         <div className="mid">
           <MobileProfileCard />
-          <PinnedPosts q={q} />
           <SearchInput
             value={inputQ}
             onChange={(e) => setInputQ(e.target.value)}

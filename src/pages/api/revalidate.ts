@@ -1,7 +1,20 @@
 import { NextApiRequest, NextApiResponse } from "next"
 import { clearPostsCache, clearRecordMapCache, getPosts } from "../../apis"
-import { filterPosts } from "src/libs/utils/notion"
+import { detailPostFilter, filterPosts } from "src/libs/utils/notion"
 import { CONFIG } from "site.config"
+
+// Post pages call Notion on regeneration, so limit concurrent revalidations.
+const revalidateConcurrency = 5
+
+const revalidatePaths = async (res: NextApiResponse, paths: string[]) => {
+  for (let i = 0; i < paths.length; i += revalidateConcurrency) {
+    await Promise.all(
+      paths
+        .slice(i, i + revalidateConcurrency)
+        .map((targetPath) => res.revalidate(targetPath))
+    )
+  }
+}
 
 // for all path revalidate, https://<your-site.com>/api/revalidate?secret=<token>
 // for specific path revalidate, https://<your-site.com>/api/revalidate?secret=<token>&path=<path>
@@ -11,7 +24,8 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const { secret, path } = req.query
-  if (secret !== process.env.TOKEN_FOR_REVALIDATE) {
+  const token = process.env.TOKEN_FOR_REVALIDATE
+  if (!token || secret !== token) {
     return res.status(401).json({ message: "Invalid token" })
   }
 
@@ -19,16 +33,17 @@ export default async function handler(
     await clearPostsCache()
     const posts = await getPosts()
     const visiblePosts = filterPosts(posts)
+    const detailPosts = filterPosts(posts, detailPostFilter)
 
     if (path && typeof path === "string") {
       const targetPath = path.startsWith("/") ? path : `/${path}`
       const targetSlug = targetPath.replace(/^\/+/, "").split("?")[0]
-      const targetPost = visiblePosts.find((row) => row.slug === targetSlug)
+      const targetPost = detailPosts.find((row) => row.slug === targetSlug)
       if (targetPost) await clearRecordMapCache(targetPost.id)
 
       await res.revalidate(targetPath)
     } else {
-      const paths = new Set<string>(["/", "/sitemap.xml"])
+      const paths = new Set<string>(["/"])
       const postsPerPage = Math.max(1, Number(CONFIG.postsPerPage || 10))
       const totalPages = Math.max(1, Math.ceil(visiblePosts.length / postsPerPage))
       const tagCounts = new Map<string, number>()
@@ -64,7 +79,12 @@ export default async function handler(
         }
       }
 
-      await Promise.all(Array.from(paths).map((targetPath) => res.revalidate(targetPath)))
+      for (const row of detailPosts) {
+        paths.add(`/${encodeURIComponent(row.slug)}`)
+      }
+
+      await Promise.all(detailPosts.map((row) => clearRecordMapCache(row.id)))
+      await revalidatePaths(res, Array.from(paths))
     }
 
     res.json({ revalidated: true })

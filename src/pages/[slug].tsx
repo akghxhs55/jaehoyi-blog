@@ -1,5 +1,5 @@
 import Detail from "src/routes/Detail"
-import { filterPosts } from "src/libs/utils/notion"
+import { detailPostFilter, filterPosts } from "src/libs/utils/notion"
 import { CONFIG } from "site.config"
 import { NextPageWithLayout } from "../types"
 import CustomError from "src/routes/Error"
@@ -9,14 +9,8 @@ import { GetStaticProps } from "next"
 import { QueryClient, dehydrate } from "@tanstack/react-query"
 import { queryKey } from "src/constants/queryKey"
 import usePostQuery from "src/hooks/usePostQuery"
-import { FilterPostsOptions } from "src/libs/utils/notion/filterPosts"
 import { getRecordMapExcerpt } from "src/libs/utils/notion/getRecordMapExcerpt"
 import { pruneRecordMap } from "src/libs/utils/notion/pruneRecordMap"
-
-const filter: FilterPostsOptions = {
-  acceptStatus: ["Public", "PublicOnDetail"],
-  acceptType: ["Paper", "Post", "Page"],
-}
 
 const getNotionThumbnailMetaUrl = (url: string, blockId: string) => {
   if (!/^https:\/\/(?:www\.)?notion\.so\/image\/attachment%3a/i.test(url)) {
@@ -39,7 +33,7 @@ const getNotionThumbnailMetaUrl = (url: string, blockId: string) => {
 
 export const getStaticPaths = async () => {
   const posts = await getPosts()
-  const filteredPost = filterPosts(posts, filter)
+  const filteredPost = filterPosts(posts, detailPostFilter)
 
   return {
     paths: filteredPost.map((row) => `/${row.slug}`),
@@ -61,7 +55,7 @@ export const getStaticProps: GetStaticProps = async (context) => {
   const qc = new QueryClient()
 
   const posts = await getPosts()
-  const detailPosts = filterPosts(posts, filter)
+  const detailPosts = filterPosts(posts, detailPostFilter)
   const postDetail = detailPosts.find((t: any) => t.slug === slug)
 
   if (!postDetail) {

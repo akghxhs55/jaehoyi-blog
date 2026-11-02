@@ -101,22 +101,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const comments: CommentData[] = rawComments
       .map((item) => {
         try {
-          if (typeof item === "object" && item !== null) return item as CommentData
-          if (typeof item === "string") {
-             const parsed = JSON.parse(item)
-             // Sanitize on read as well for extra safety for existing data
-             if (parsed && typeof parsed === 'object') {
-               return {
-                 ...parsed,
-                 author: sanitizeText(parsed.author || ''),
-                 // Content is not stripped here because we might want to allow some markdown or formatting later,
-                 // but for now it's safer to rely on frontend escaping or sanitization if rendering HTML.
-                 // However, since we store it as text and render as text in React, it's generally safe.
-                 // If we were using dangerouslySetInnerHTML, we would need to sanitize content too.
-               } as CommentData
-             }
-          }
-          return null
+          // Upstash deserializes stored JSON; the in-memory fallback keeps strings
+          const parsed = typeof item === "string" ? JSON.parse(item) : item
+          if (!parsed || typeof parsed !== "object") return null
+
+          // Sanitize on read as well for extra safety for existing data
+          return {
+            ...parsed,
+            author: sanitizeText((parsed as CommentData).author || ""),
+            // Content is not stripped here because we might want to allow some markdown or formatting later,
+            // but for now it's safer to rely on frontend escaping or sanitization if rendering HTML.
+            // However, since we store it as text and render as text in React, it's generally safe.
+            // If we were using dangerouslySetInnerHTML, we would need to sanitize content too.
+          } as CommentData
         } catch {
           return null
         }

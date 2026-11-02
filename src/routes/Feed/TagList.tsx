@@ -46,6 +46,17 @@ const TagList: React.FC<Props> = ({ allTags, tagMode = "and", onToggleTagMode })
       return
     }
 
+    // single tag -> canonical tag page
+    if (nextTags.length === 1) {
+      delete query.tag
+      router.push(
+        { pathname: `/tag/${encodeURIComponent(nextTags[0])}`, query },
+        undefined,
+        { shallow: false },
+      )
+      return
+    }
+
     router.push(
       {
         pathname: "/",

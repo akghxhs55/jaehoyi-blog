@@ -9,10 +9,11 @@ const initialOption: FilterPostsOptions = {
   acceptStatus: ["Public"],
   acceptType: ["Post"],
 }
-const current = new Date()
-const tomorrow = new Date(current)
-tomorrow.setDate(tomorrow.getDate() + 1)
-tomorrow.setHours(0, 0, 0, 0)
+
+export const detailPostFilter: FilterPostsOptions = {
+  acceptStatus: ["Public", "PublicOnDetail"],
+  acceptType: ["Paper", "Post", "Page"],
+}
 
 export function filterPosts(
   posts: TPosts,
@@ -21,11 +22,7 @@ export function filterPosts(
   const { acceptStatus = ["Public"], acceptType = ["Post"] } = options
   const filteredPosts = posts
     // filter data
-    .filter((post) => {
-      const postDate = new Date(post?.date?.start_date || post.createdTime)
-      if (!post.title || !post.slug || postDate > tomorrow) return false
-      return true
-    })
+    .filter((post) => Boolean(post.title && post.slug))
     // filter status
     .filter((post) => {
       const postStatus = post.status[0]

@@ -1,2 +1,2 @@
 export { getAllSelectItemsFromPosts } from "./getAllSelectItemsFromPosts"
-export { filterPosts } from "./filterPosts"
+export { detailPostFilter, filterPosts } from "./filterPosts"

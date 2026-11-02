@@ -40,24 +40,12 @@ module.exports = {
   },
   async redirects() {
     return [
-      // /?tag=foo -> /tag/foo
-      {
-        source: '/',
-        has: [{ type: 'query', key: 'tag' }],
-        permanent: true,
-        destination: '/tag/:tag',
-      },
-      // /?category=bar -> /category/bar
-      {
-        source: '/',
-        has: [{ type: 'query', key: 'category' }],
-        permanent: true,
-        destination: '/category/:category',
-      },
       // /?page=2 -> /page/2
+      // Query redirects for tag/category are intentionally absent: Next.js
+      // responds 500 to repeated values and to non-ASCII values in them.
       {
         source: '/',
-        has: [{ type: 'query', key: 'page' }],
+        has: [{ type: 'query', key: 'page', value: '(?<page>\\d+)' }],
         permanent: true,
         destination: '/page/:page',
       },
