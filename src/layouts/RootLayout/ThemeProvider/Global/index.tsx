@@ -1,6 +1,4 @@
 import { Global as _Global, css, useTheme } from "@emotion/react"
-
-import { ThemeProvider as _ThemeProvider } from "@emotion/react"
 import { pretendard } from "src/assets"
 import { respondMobile } from "src/styles/media"
 
@@ -51,19 +49,16 @@ export const Global = () => {
           padding: 0;
         }
 
-        // init button
         button {
           all: unset;
           cursor: pointer;
         }
 
-        // init input
         input {
           all: unset;
           box-sizing: border-box;
         }
 
-        // init textarea
         textarea {
           border: none;
           background-color: transparent;

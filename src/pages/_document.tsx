@@ -8,11 +8,11 @@ class MyDocument extends Document {
     const originalRenderPage = ctx.renderPage
 
     const cache = createEmotionCache()
-    const { extractCriticalToChunks } = createEmotionServer(cache as any)
+    const { extractCriticalToChunks } = createEmotionServer(cache)
 
     ctx.renderPage = () =>
       originalRenderPage({
-        enhanceApp: (App: any) => (props) => <App emotionCache={cache as any} {...props} />,
+        enhanceApp: (App: any) => (props) => <App emotionCache={cache} {...props} />,
       })
 
     const initialProps = await Document.getInitialProps(ctx)
@@ -64,21 +64,17 @@ class MyDocument extends Document {
           ></link>
           {/* google search console */}
           {CONFIG.googleSearchConsole.enable && (
-            <>
-              <meta
-                name="google-site-verification"
-                content={CONFIG.googleSearchConsole.config.siteVerification}
-              />
-            </>
+            <meta
+              name="google-site-verification"
+              content={CONFIG.googleSearchConsole.config.siteVerification}
+            />
           )}
           {/* naver search advisor */}
           {CONFIG.naverSearchAdvisor.enable && (
-            <>
-              <meta
-                name="naver-site-verification"
-                content={CONFIG.naverSearchAdvisor.config.siteVerification}
-              />
-            </>
+            <meta
+              name="naver-site-verification"
+              content={CONFIG.naverSearchAdvisor.config.siteVerification}
+            />
           )}
         </Head>
         <body>

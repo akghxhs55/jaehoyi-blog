@@ -1,12 +1,12 @@
-import { AppPropsWithLayout } from "../types"
-import { HydrationBoundary, QueryClientProvider } from "@tanstack/react-query"
-import { RootLayout } from "src/layouts"
-import { queryClient } from "src/libs/react-query"
+import { useState } from "react"
+import { HydrationBoundary, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { AppProps } from "next/app"
 import Head from "next/head"
-import { CONFIG } from "site.config"
-
 import Router from "next/router"
 import NProgress from "nprogress"
+import { CONFIG } from "site.config"
+import { RootLayout } from "src/layouts"
+
 import "nprogress/nprogress.css"
 import "katex/dist/katex.min.css"
 
@@ -27,10 +27,17 @@ Router.events.on("routeChangeError", () => NProgress.done())
 // Client-side Emotion cache (reused across navigations)
 const clientSideEmotionCache = createEmotionCache()
 
-type MyAppProps = AppPropsWithLayout & { emotionCache?: EmotionCache }
+type MyAppProps = AppProps & { emotionCache?: EmotionCache }
 
-function App({ Component, pageProps, emotionCache = clientSideEmotionCache }: MyAppProps) {
-  const getLayout = Component.getLayout || ((page) => page)
+function App({
+  Component,
+  pageProps,
+  emotionCache = clientSideEmotionCache,
+}: MyAppProps) {
+  // Created per render on the server, once in the browser. A module-level client
+  // would keep every page's data alive on the server, and HydrationBoundary
+  // would then render a regenerated page with the data of its previous render.
+  const [queryClient] = useState(() => new QueryClient())
 
   return (
     <CacheProvider value={emotionCache}>
@@ -39,11 +46,12 @@ function App({ Component, pageProps, emotionCache = clientSideEmotionCache }: My
           <title>{CONFIG.blog.title}</title>
           <meta name="description" content={CONFIG.blog.description} />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
-          <link rel="icon" href="/favicon.ico" />
         </Head>
 
         <HydrationBoundary state={pageProps.dehydratedState}>
-          <RootLayout>{getLayout(<Component {...pageProps} />)}</RootLayout>
+          <RootLayout>
+            <Component {...pageProps} />
+          </RootLayout>
         </HydrationBoundary>
       </QueryClientProvider>
     </CacheProvider>

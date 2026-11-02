@@ -8,6 +8,7 @@ import {
 } from "react-icons/ai"
 import { CONFIG } from "site.config"
 import { Emoji } from "src/components/Emoji"
+import { surfaceColor } from "src/styles"
 
 const ContactCard: React.FC = () => {
   return (
@@ -63,8 +64,7 @@ const StyledWrapper = styled.div`
   padding: 0.25rem;
   flex-direction: column;
   border-radius: 1rem;
-  background-color: ${({ theme }) =>
-    theme.scheme === "light" ? "white" : theme.colors.gray4};
+  background-color: ${surfaceColor};
   a {
     display: flex;
     padding: 0.75rem;

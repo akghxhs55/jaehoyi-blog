@@ -1,9 +1,10 @@
-import useDropdown from "src/hooks/useDropdown"
+import styled from "@emotion/styled"
+import Link from "next/link"
 import { useRouter } from "next/router"
-import React from "react"
 import { MdExpandMore } from "react-icons/md"
 import { DEFAULT_CATEGORY } from "src/constants"
-import styled from "@emotion/styled"
+import useDropdown from "src/hooks/useDropdown"
+import { getFeedHref } from "src/libs/utils/feedUrl"
 import { getAllSelectItemsFromPosts } from "src/libs/utils/notion"
 import { TPost } from "src/types"
 
@@ -13,44 +14,43 @@ type Props = {
 
 const CategorySelect: React.FC<Props> = ({ posts }) => {
   const router = useRouter()
-  const categories = getAllSelectItemsFromPosts("category", posts)
-  const data = {
-    [DEFAULT_CATEGORY]: posts.length,
-    ...categories,
-  }
   const [dropdownRef, opened, handleOpen] = useDropdown()
 
-  const currentCategory = `${router.query.category || ``}` || DEFAULT_CATEGORY
-
-  const handleOptionClick = (category: string) => {
-    const query = { ...router.query }
-    delete query.page
-    delete query.category
-
-    if (category === DEFAULT_CATEGORY) {
-      router.push({ pathname: "/", query })
-    } else {
-      router.push({
-        pathname: `/category/${encodeURIComponent(category)}`,
-        query,
-      })
-    }
+  const categories = {
+    [DEFAULT_CATEGORY]: posts.length,
+    ...getAllSelectItemsFromPosts("category", posts),
   }
+  const currentCategory = `${router.query.category || DEFAULT_CATEGORY}`
+
+  const getCategoryHref = (category: string) =>
+    getFeedHref({
+      ...router.query,
+      category: category === DEFAULT_CATEGORY ? undefined : category,
+    })
+
   return (
     <StyledWrapper>
-      <div ref={dropdownRef} className="wrapper" onClick={handleOpen}>
-        {currentCategory} <MdExpandMore />
+      <div ref={dropdownRef}>
+        <button
+          type="button"
+          className="wrapper"
+          aria-expanded={opened}
+          onClick={handleOpen}
+        >
+          {currentCategory} <MdExpandMore />
+        </button>
       </div>
       {opened && (
         <div className="content">
-          {Object.keys(data).map((key, idx) => (
-            <div
+          {Object.entries(categories).map(([category, count]) => (
+            <Link
+              key={category}
               className="item"
-              key={idx}
-              onClick={() => handleOptionClick(key)}
+              href={getCategoryHref(category)}
+              prefetch={false}
             >
-              {`${key} (${data[key]})`}
-            </div>
+              {`${category} (${count})`}
+            </Link>
           ))}
         </div>
       )}
@@ -62,7 +62,7 @@ export default CategorySelect
 
 const StyledWrapper = styled.div`
   position: relative;
-  > .wrapper {
+  .wrapper {
     display: flex;
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
@@ -83,6 +83,7 @@ const StyledWrapper = styled.div`
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
       0 2px 4px -1px rgba(0, 0, 0, 0.06);
     > .item {
+      display: block;
       padding: 0.25rem;
       padding-left: 0.5rem;
       padding-right: 0.5rem;

@@ -1,100 +1,59 @@
 import styled from "@emotion/styled"
+import Link from "next/link"
 import { useRouter } from "next/router"
-import React, { useMemo } from "react"
 import { Emoji } from "src/components/Emoji"
-
-type TagMode = "and" | "or"
+import { getFeedHref } from "src/libs/utils/feedUrl"
+import { TagMode } from "src/types"
+import { parseSelectedTags } from "./filterFeedPosts"
 
 type Props = {
   allTags: string[]
-  tagMode?: TagMode
-  onToggleTagMode?: () => void
+  tagMode: TagMode
+  onToggleTagMode: () => void
 }
 
-const TagList: React.FC<Props> = ({ allTags, tagMode = "and", onToggleTagMode }) => {
+const TagList: React.FC<Props> = ({ allTags, tagMode, onToggleTagMode }) => {
   const router = useRouter()
-  const rawTag = router.query.tag
+  const selectedTags = parseSelectedTags(router.query.tag)
 
-  const selectedTags = useMemo(() => {
-    if (!rawTag) return [] as string[]
-    if (Array.isArray(rawTag)) return rawTag as string[]
-    // support comma separated form just in case
-    return rawTag.split(",").filter(Boolean)
-  }, [rawTag])
+  const getTagHref = (tag: string) => {
+    const nextTags = selectedTags.includes(tag)
+      ? selectedTags.filter((selected) => selected !== tag)
+      : [...selectedTags, tag]
 
-  const isSelected = (tag: string) => selectedTags.includes(tag)
-
-  const buildNextTags = (tag: string) => {
-    // toggle behaviour: add if not exists, remove if exists
-    if (isSelected(tag)) {
-      return selectedTags.filter((t) => t !== tag)
-    }
-    return [...selectedTags, tag]
-  }
-
-  const handleClickTag = (value: string) => {
-    const nextTags = buildNextTags(value)
-    const query = { ...router.query }
-    delete query.page
-
-    // no tag selected -> go home without tag param
-    if (nextTags.length === 0) {
-      delete query.tag
-      router.push({ pathname: "/", query }, undefined, {
-        shallow: false,
-      })
-      return
-    }
-
-    // single tag -> canonical tag page
-    if (nextTags.length === 1) {
-      delete query.tag
-      router.push(
-        { pathname: `/tag/${encodeURIComponent(nextTags[0])}`, query },
-        undefined,
-        { shallow: false },
-      )
-      return
-    }
-
-    router.push(
-      {
-        pathname: "/",
-        query: { ...query, tag: nextTags },
-      },
-      undefined,
-      { shallow: false },
-    )
+    return getFeedHref({
+      ...router.query,
+      // A single tag has its own page; several stay in the query.
+      tag: nextTags.length === 1 ? nextTags[0] : nextTags,
+    })
   }
 
   return (
-    <StyledWrapper data-has-selected={selectedTags.length > 0}
-    >
+    <StyledWrapper data-has-selected={selectedTags.length > 0}>
       <div className="top">
         <div className="top-inner">
           <span className="label">
             <Emoji>🏷️</Emoji> Tags
           </span>
-          {onToggleTagMode && (
-            <button
-              type="button"
-              className="tag-mode-toggle"
-              onClick={onToggleTagMode}
-            >
-              {tagMode === "and" ? "AND" : "OR"}
-            </button>
-          )}
+          <button
+            type="button"
+            className="tag-mode-toggle"
+            onClick={onToggleTagMode}
+          >
+            {tagMode === "and" ? "AND" : "OR"}
+          </button>
         </div>
       </div>
       <div className="list">
-        {allTags.map((key) => (
-          <a
-            key={key}
-            data-active={isSelected(key)}
-            onClick={() => handleClickTag(key)}
+        {allTags.map((tag) => (
+          <Link
+            key={tag}
+            href={getTagHref(tag)}
+            prefetch={false}
+            data-active={selectedTags.includes(tag)}
           >
-            {key}
-          </a>
+            {tag}
+          </Link>
         ))}
       </div>
     </StyledWrapper>

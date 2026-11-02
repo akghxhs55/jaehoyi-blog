@@ -34,6 +34,6 @@ globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
 // next/font is replaced by the Next.js compiler and has no runtime behavior.
 const fakeFont = () => ({ className: "", style: { fontFamily: "serif" } })
 mock.module("next/font/google", {
-  exports: { Noto_Color_Emoji: fakeFont, Roboto: fakeFont },
+  exports: { Noto_Color_Emoji: fakeFont },
 } as never)
 mock.module("next/font/local", { exports: { default: fakeFont } } as never)

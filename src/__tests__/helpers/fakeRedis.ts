@@ -2,15 +2,10 @@ import { mockModule } from "./mockModule"
 
 type SetOptions = { ex?: number; nx?: boolean }
 
-// Like the real client, non-string members are sent as JSON.
-const serialize = (member: unknown) =>
-  typeof member === "string" ? member : JSON.stringify(member)
-
 /** In-memory stand-in for the subset of @upstash/redis this project uses. */
 export class FakeRedis {
   values = new Map<string, unknown>()
   lists = new Map<string, unknown[]>()
-  sets = new Map<string, Set<string>>()
   setOptions = new Map<string, SetOptions | undefined>()
   calls: string[] = []
   failing = false
@@ -23,7 +18,6 @@ export class FakeRedis {
   reset() {
     this.values.clear()
     this.lists.clear()
-    this.sets.clear()
     this.setOptions.clear()
     this.calls = []
     this.failing = false
@@ -32,6 +26,11 @@ export class FakeRedis {
   async get(key: string) {
     this.record("get")
     return this.values.has(key) ? this.values.get(key) : null
+  }
+
+  async mget(...keys: string[]) {
+    this.record("mget")
+    return keys.map((key) => this.values.get(key) ?? null)
   }
 
   async set(key: string, value: unknown, options?: SetOptions) {
@@ -60,25 +59,6 @@ export class FakeRedis {
     const next = Number(this.values.get(key) || 0) - 1
     this.values.set(key, next)
     return next
-  }
-
-  async sadd(key: string, ...members: string[]) {
-    this.record("sadd")
-    const set = this.sets.get(key) || new Set<string>()
-    members.forEach((member) => set.add(serialize(member)))
-    this.sets.set(key, set)
-    return members.length
-  }
-
-  async srem(key: string, ...members: string[]) {
-    this.record("srem")
-    members.forEach((member) => this.sets.get(key)?.delete(serialize(member)))
-    return members.length
-  }
-
-  async sismember(key: string, member: string) {
-    this.record("sismember")
-    return this.sets.get(key)?.has(serialize(member)) ? 1 : 0
   }
 
   async lrange(key: string, start: number, stop: number) {

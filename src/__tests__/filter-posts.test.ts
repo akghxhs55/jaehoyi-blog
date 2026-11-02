@@ -1,9 +1,13 @@
 import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 
-import { getAllSelectItemsFromPosts } from "../libs/utils/notion/getAllSelectItemsFromPosts"
+import {
+  getAllSelectItemsFromPosts,
+  getTopSelectItems,
+} from "../libs/utils/notion/getAllSelectItemsFromPosts"
 import { detailPostFilter, filterPosts } from "../libs/utils/notion/filterPosts"
-import { filterPosts as filterFeedPosts } from "../routes/Feed/PostList/filterPosts"
+import { filterFeedPosts } from "../routes/Feed/filterFeedPosts"
+import { TPost } from "../types"
 import { makePost } from "./helpers/posts"
 
 const slugs = (posts: { slug: string }[]) => posts.map((post) => post.slug)
@@ -30,6 +34,15 @@ describe("post visibility", () => {
       "page",
       "paper",
     ])
+  })
+
+  test("skips rows without a status or a type instead of failing", () => {
+    const draft = makePost({ slug: "draft" }) as Partial<TPost>
+    delete draft.status
+    const untyped = makePost({ slug: "untyped" }) as Partial<TPost>
+    delete untyped.type
+
+    assert.deepEqual(filterPosts([draft, untyped] as TPost[]), [])
   })
 
   test("does not hide a public post because of a future date", () => {
@@ -111,6 +124,17 @@ describe("feed filtering", () => {
     assert.deepEqual(slugs(filterFeedPosts({ posts, q: "🎮" })), ["game", "both"])
   })
 
+  test("does not match the word undefined in a post without a summary", () => {
+    assert.deepEqual(slugs(filterFeedPosts({ posts, q: "undefined" })), [])
+  })
+
+  test("sorts newest first for an unknown order", () => {
+    assert.equal(
+      slugs(filterFeedPosts({ posts, q: "", order: "x" as "asc" }))[0],
+      "game"
+    )
+  })
+
   test("requires every selected tag in AND mode", () => {
     assert.deepEqual(
       slugs(filterFeedPosts({ posts, q: "", tag: ["🏗️ Dev", "🎮 Game"] })),
@@ -162,6 +186,18 @@ describe("feed filtering", () => {
       ),
       ["both"]
     )
+  })
+})
+
+describe("getTopSelectItems", () => {
+  test("orders by usage and honors the limit", () => {
+    const posts = [
+      makePost({ tags: ["rare", "common"] }),
+      makePost({ tags: ["common"] }),
+    ]
+
+    assert.deepEqual(getTopSelectItems("tags", posts), ["common", "rare"])
+    assert.deepEqual(getTopSelectItems("tags", posts, 1), ["common"])
   })
 })
 

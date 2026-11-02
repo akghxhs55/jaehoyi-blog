@@ -1,38 +1,14 @@
 import styled from "@emotion/styled"
-import React from "react"
-import { useRouter } from "next/router"
+import useLinkBehavior from "./useLinkBehavior"
 
 type Props = {
   children: string
 }
 
 const Tag: React.FC<Props> = ({ children }) => {
-  const router = useRouter()
+  const linkProps = useLinkBehavior(`/tag/${encodeURIComponent(children)}`)
 
-  const navigateToTag = () => {
-    const href = `/tag/${encodeURIComponent(children)}`
-    router.push(href)
-  }
-
-  const handleClick: React.MouseEventHandler<HTMLSpanElement> = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    navigateToTag()
-  }
-
-  const handleKeyDown: React.KeyboardEventHandler<HTMLSpanElement> = (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
-      e.stopPropagation()
-      navigateToTag()
-    }
-  }
-
-  return (
-    <StyledWrapper role="link" tabIndex={0} onClick={handleClick} onKeyDown={handleKeyDown}>
-      {children}
-    </StyledWrapper>
-  )
+  return <StyledWrapper {...linkProps}>{children}</StyledWrapper>
 }
 
 export default Tag

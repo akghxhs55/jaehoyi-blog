@@ -1,107 +1,89 @@
-import Detail from "src/routes/Detail"
-import { detailPostFilter, filterPosts } from "src/libs/utils/notion"
-import { CONFIG } from "site.config"
-import { NextPageWithLayout } from "../types"
-import CustomError from "src/routes/Error"
-import { getRecordMap, getPosts } from "src/apis"
-import MetaConfig from "src/components/MetaConfig"
-import { GetStaticProps } from "next"
 import { QueryClient, dehydrate } from "@tanstack/react-query"
+import { GetStaticPaths, GetStaticProps } from "next"
+import { CONFIG } from "site.config"
+import { getPosts, getRecordMap } from "src/apis"
+import MetaConfig from "src/components/MetaConfig"
 import { queryKey } from "src/constants/queryKey"
 import usePostQuery from "src/hooks/usePostQuery"
+import { firstParam } from "src/libs/utils"
+import {
+  detailPostFilter,
+  filterPosts,
+  getPostDate,
+  toIsoDate,
+} from "src/libs/utils/notion"
 import { getRecordMapExcerpt } from "src/libs/utils/notion/getRecordMapExcerpt"
 import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import { pruneRecordMap } from "src/libs/utils/notion/pruneRecordMap"
+import Detail from "src/routes/Detail"
+import CustomError from "src/routes/Error"
+import { notFoundResult } from "src/routes/Feed/feedData"
+import { TPost } from "src/types"
 
-export const getStaticPaths = async () => {
-  const posts = await getPosts()
-  const filteredPost = filterPosts(posts, detailPostFilter)
+export const getStaticPaths: GetStaticPaths = async () => {
+  const posts = filterPosts(await getPosts(), detailPostFilter)
 
   return {
-    paths: filteredPost.map((row) => `/${row.slug}`),
-    fallback: 'blocking',
+    paths: posts.map((post) => `/${post.slug}`),
+    fallback: "blocking",
   }
 }
 
-export const getStaticProps: GetStaticProps = async (context) => {
-  const rawSlug = context.params?.slug
-  const slug = Array.isArray(rawSlug) ? rawSlug[0] : rawSlug
+export const getStaticProps: GetStaticProps = async ({ params }) => {
+  const slug = firstParam(params?.slug)
+  if (!slug) return notFoundResult
 
-  if (!slug) {
-    return {
-      notFound: true,
-      revalidate: CONFIG.revalidateTime,
-    }
-  }
+  const posts = filterPosts(await getPosts(), detailPostFilter)
+  const post = posts.find((candidate) => candidate.slug === slug)
+  if (!post) return notFoundResult
 
-  const qc = new QueryClient()
+  const recordMap = pruneRecordMap(await getRecordMap(post.id), post.id)
+  const excerpt = post.summary || getRecordMapExcerpt(recordMap, post.id)
 
-  const posts = await getPosts()
-  const detailPosts = filterPosts(posts, detailPostFilter)
-  const postDetail = detailPosts.find((t: any) => t.slug === slug)
-
-  if (!postDetail) {
-    return {
-      notFound: true,
-      revalidate: CONFIG.revalidateTime,
-    }
-  }
-
-  const recordMap = pruneRecordMap(await getRecordMap(postDetail.id), postDetail.id)
-  const excerpt = postDetail.summary || getRecordMapExcerpt(recordMap, postDetail.id)
-
-  await qc.prefetchQuery({
+  const queryClient = new QueryClient()
+  await queryClient.prefetchQuery({
     queryKey: queryKey.post(slug),
-    queryFn: async () => ({
-      ...postDetail,
-      excerpt,
-      recordMap,
-    }),
+    queryFn: async () => ({ ...post, excerpt, recordMap }),
   })
 
   return {
     props: {
-      dehydratedState: dehydrate(qc),
+      dehydratedState: dehydrate(queryClient),
     },
     revalidate: CONFIG.revalidateTime,
   }
 }
 
-const DetailPage: NextPageWithLayout = () => {
+const getShareImage = (post: TPost) => {
+  if (post.thumbnail) {
+    return getNotionThumbnailUrl(post.thumbnail, post.id, {
+      baseUrl: CONFIG.link,
+    })
+  }
+
+  return CONFIG.ogImageGenerateURL
+    ? `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(post.title)}.png`
+    : CONFIG.profile.image
+}
+
+const DetailPage = () => {
   const post = usePostQuery()
 
   if (!post) return <CustomError />
 
-  const image =
-    (post.thumbnail &&
-      getNotionThumbnailUrl(post.thumbnail, post.id, {
-        baseUrl: CONFIG.link,
-      })) ||
-    (CONFIG.ogImageGenerateURL
-      ? `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(post.title)}.png`
-      : CONFIG.profile.image)
-
-  const date = post.date?.start_date || post.createdTime || ""
-
-  const meta = {
-    title: post.title,
-    date: new Date(date).toISOString(),
-    image: image,
-    description: post.summary || post.excerpt || CONFIG.blog.description,
-    type: post.type[0],
-    url: `${CONFIG.link}/${post.slug}`,
-  }
-
   return (
     <>
-      <MetaConfig {...meta} />
-      <Detail />
+      <MetaConfig
+        title={post.title}
+        date={toIsoDate(getPostDate(post))}
+        image={getShareImage(post)}
+        description={post.summary || post.excerpt || CONFIG.blog.description}
+        type={post.type[0]}
+        url={`${CONFIG.link}/${post.slug}`}
+      />
+      <Detail post={post} />
     </>
   )
-}
-
-DetailPage.getLayout = (page) => {
-  return <>{page}</>
 }
 
 export default DetailPage

@@ -127,6 +127,21 @@ describe("post cards", () => {
     )
   })
 
+  test("load old S3 files through the image API", () => {
+    const source =
+      "https://prod-files-secure.s3.us-west-2.amazonaws.com/a/b/Untitled.png"
+    const thumbnail = `https://www.notion.so/image/${encodeURIComponent(source)}?table=block&id=page-1&cache=v2`
+    const html = renderWithApp(
+      <PostCard data={makePost({ id: "page-1", thumbnail })} />
+    )
+    const src = /<img[^>]*\ssrc="([^"]*)"/.exec(html)?.[1] || ""
+
+    assert.match(
+      decodeURIComponent(decodeURIComponent(decodeHtmlAttribute(src))),
+      /\/api\/notion-image\?.*source=https:\/\/prod-files-secure.*Untitled\.png&optimize=1/
+    )
+  })
+
   test("render no image without a thumbnail", () => {
     assert.doesNotMatch(renderWithApp(<PostCard data={makePost()} />), /<img/)
   })

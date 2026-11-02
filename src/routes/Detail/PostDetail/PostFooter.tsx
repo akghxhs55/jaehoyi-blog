@@ -1,20 +1,17 @@
 import styled from "@emotion/styled"
-import { useRouter } from "next/router"
-import React from "react"
+import Link from "next/link"
 
-type Props = {}
-
-const Footer: React.FC<Props> = () => {
-  const router = useRouter()
-  return (
-    <StyledWrapper>
-      <a onClick={() => router.push("/")}>← Back</a>
-      <a onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-        ↑ Top
-      </a>
-    </StyledWrapper>
-  )
-}
+const Footer: React.FC = () => (
+  <StyledWrapper>
+    <Link href="/">← Back</Link>
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+    >
+      ↑ Top
+    </button>
+  </StyledWrapper>
+)
 
 export default Footer
 
@@ -23,7 +20,8 @@ const StyledWrapper = styled.div`
   justify-content: space-between;
   font-weight: 500;
   color: ${({ theme }) => theme.colors.gray10};
-  a {
+  a,
+  button {
     margin-top: 0.5rem;
     cursor: pointer;
 

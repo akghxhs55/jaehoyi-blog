@@ -1,74 +1,29 @@
-import Link from "next/link"
 import styled from "@emotion/styled"
+import Link from "next/link"
 import { useRouter } from "next/router"
+import { getFeedHref } from "src/libs/utils/feedUrl"
+
+const MAX_VISIBLE_PAGES = 5
 
 type Props = {
   totalPages: number
   currentPage: number
 }
 
+/** A sliding window of page numbers, centered on the current page when possible. */
+const getVisiblePages = (currentPage: number, totalPages: number) => {
+  const count = Math.min(MAX_VISIBLE_PAGES, totalPages)
+  const centeredStart = currentPage - Math.floor(count / 2)
+  const start = Math.max(1, Math.min(centeredStart, totalPages - count + 1))
+
+  return Array.from({ length: count }, (_, index) => start + index)
+}
+
 const Pagination = ({ totalPages, currentPage }: Props) => {
   const router = useRouter()
 
-  const getPageLink = (page: number) => {
-    const query = { ...router.query }
-    const { tag, category } = query
-
-    let path = ""
-    if (typeof tag === "string" && tag.trim().length > 0) {
-      path = `/tag/${encodeURIComponent(tag)}`
-      if (page > 1) path += `/page/${page}`
-      delete query.tag
-    } else if (typeof category === "string" && category.trim().length > 0) {
-      path = `/category/${encodeURIComponent(category)}`
-      if (page > 1) path += `/page/${page}`
-      delete query.category
-    } else {
-      path = page === 1 ? "/" : `/page/${page}`
-    }
-
-    delete query.page
-
-    const queryString = Object.entries(query)
-      .filter(([_, v]) => v !== undefined)
-      .flatMap(([k, v]) =>
-        Array.isArray(v)
-          ? v.map((item) => `${k}=${encodeURIComponent(item)}`)
-          : `${k}=${encodeURIComponent(String(v))}`,
-      )
-      .join("&")
-
-    return queryString ? `${path}?${queryString}` : path
-  }
-
-  // Fixed number of page buttons (no dynamic adjustment)
-  const visibleCount = Math.min(5, totalPages)
-
-
-  // Build a continuous sliding window of pages without ellipses
-  const getWindowPages = (maxVisible: number) => {
-    const count = Math.max(1, Math.min(maxVisible, totalPages))
-    // Center current page when possible
-    const half = Math.floor(count / 2)
-    let start = currentPage - half
-    let end = currentPage + (count - half - 1)
-
-    if (start < 1) {
-      end += 1 - start
-      start = 1
-    }
-    if (end > totalPages) {
-      start -= end - totalPages
-      end = totalPages
-    }
-    if (start < 1) start = 1
-
-    const pages: number[] = []
-    for (let p = start; p <= end; p++) pages.push(p)
-    return pages
-  }
-
-  const pages = getWindowPages(visibleCount)
+  const getPageLink = (page: number) => getFeedHref(router.query, page)
+  const pages = getVisiblePages(currentPage, totalPages)
 
   const isFirstPage = currentPage === 1
   const isLastPage = currentPage === totalPages
@@ -246,6 +201,12 @@ const StyledWrapper = styled.div`
       outline: 2px solid ${({ theme }) => theme.colors.blue7};
       outline-offset: 2px;
     }
+    &[data-active="true"] {
+      font-weight: 700;
+      color: white;
+      background-color: ${({ theme }) => theme.colors.blue9};
+      border-color: ${({ theme }) => theme.colors.blue9};
+    }
   }
 
   .sr-only {
@@ -269,15 +230,6 @@ const StyledWrapper = styled.div`
     text-align: center;
     margin-top: 0.25rem;
     display: block;
-  }
-
-  .page-number {
-    &[data-active="true"] {
-      font-weight: 700;
-      color: white;
-      background-color: ${({ theme }) => theme.colors.blue9};
-      border-color: ${({ theme }) => theme.colors.blue9};
-    }
   }
 
   .page-numbers {

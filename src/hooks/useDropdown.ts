@@ -1,35 +1,24 @@
-import React, { useRef, useState } from 'react'
+import { RefObject, useEffect, useRef, useState } from "react"
 
-type useDropdownType = () => [
-  React.RefObject<HTMLDivElement | null>,
-  boolean,
-  () => void
-]
+type UseDropdown = () => [RefObject<HTMLDivElement | null>, boolean, () => void]
 
-function assertIsNode(e: EventTarget | null): asserts e is Node {
-  if (!e || !('nodeType' in e)) {
-    throw new Error(`Node expected`)
-  }
-}
-
-const useDropdown: useDropdownType = () => {
+/** Opens a menu that closes on any click outside the element holding the ref. */
+const useDropdown: UseDropdown = () => {
   const menuRef = useRef<HTMLDivElement>(null)
-  const [isDropdownOpened, setIsDropdownOpened] = useState(false)
+  const [isOpened, setIsOpened] = useState(false)
 
-  const handleClick: (this: Window, e: MouseEvent) => void = (e) => {
-    if (!menuRef.current) return
-    assertIsNode(e.target)
-    if (!menuRef.current.contains(e.target)) {
-      setIsDropdownOpened(false)
+  useEffect(() => {
+    if (!isOpened) return
+
+    const handleClick = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setIsOpened(false)
     }
-  }
 
-  const onOpenBtn = () => {
-    setIsDropdownOpened(true)
-    window.addEventListener('click', handleClick)
-  }
+    window.addEventListener("click", handleClick)
+    return () => window.removeEventListener("click", handleClick)
+  }, [isOpened])
 
-  return [menuRef, isDropdownOpened, onOpenBtn]
+  return [menuRef, isOpened, () => setIsOpened(true)]
 }
 
 export default useDropdown

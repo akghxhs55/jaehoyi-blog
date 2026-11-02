@@ -2,15 +2,15 @@ import { CONFIG } from "site.config"
 import Image from "next/image"
 import React from "react"
 import styled from "@emotion/styled"
+import { Emoji } from "src/components/Emoji"
+import { surfaceColor } from "src/styles"
 
-type Props = {
-  className?: string
-}
-
-const MobileProfileCard: React.FC<Props> = () => {
+const MobileProfileCard: React.FC = () => {
   return (
     <StyledWrapper>
-      <div className="top">💻 Profile</div>
+      <div className="top">
+        <Emoji>💻</Emoji> Profile
+      </div>
       <div className="mid">
         <div className="wrapper">
           <Image
@@ -49,8 +49,7 @@ const StyledWrapper = styled.div`
     padding: 0.5rem;
     margin-bottom: 1rem;
     border-radius: 1rem;
-    background-color: ${({ theme }) =>
-      theme.scheme === "light" ? "white" : theme.colors.gray4};
+    background-color: ${surfaceColor};
     > .wrapper {
       display: flex;
       gap: 0.5rem;

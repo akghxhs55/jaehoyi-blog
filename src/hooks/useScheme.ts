@@ -1,63 +1,77 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getCookie, setCookie } from "cookies-next"
 import { useCallback, useEffect } from "react"
 import { CONFIG } from "site.config"
 import { queryKey } from "src/constants/queryKey"
 import { SchemeType } from "src/types"
 
-type SetScheme = (scheme: SchemeType) => void
+const SCHEME_COOKIE = "scheme"
+const SCHEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+const DARK_MODE_QUERY = "(prefers-color-scheme: dark)"
 
-const useScheme = (): [SchemeType, SetScheme] => {
+const followsSystemScheme = CONFIG.blog.scheme === "system"
+const DEFAULT_SCHEME = followsSystemScheme
+  ? "light"
+  : (CONFIG.blog.scheme as SchemeType)
+
+const toScheme = (prefersDark: boolean): SchemeType =>
+  prefersDark ? "dark" : "light"
+
+const getChosenScheme = () => {
+  const scheme = getCookie(SCHEME_COOKIE)
+  return scheme === "light" || scheme === "dark" ? scheme : undefined
+}
+
+const useScheme = (): [SchemeType, (scheme: SchemeType) => void] => {
   const queryClient = useQueryClient()
-  const followsSystemTheme = CONFIG.blog.scheme === "system"
 
-  const { data } = useQuery({
+  // The cache only shares the scheme between components; nothing is fetched.
+  const { data = DEFAULT_SCHEME } = useQuery<SchemeType>({
     queryKey: queryKey.scheme(),
-    enabled: false,
-    initialData: followsSystemTheme
-      ? "light"
-      : (CONFIG.blog.scheme as SchemeType),
+    queryFn: skipToken,
+    initialData: DEFAULT_SCHEME,
   })
 
-  const setScheme = useCallback((scheme: SchemeType) => {
-    setCookie("scheme", scheme)
-    queryClient.setQueryData(queryKey.scheme(), scheme)
-  }, [queryClient])
+  const chooseScheme = useCallback(
+    (scheme: SchemeType) => {
+      setCookie(SCHEME_COOKIE, scheme, {
+        maxAge: SCHEME_COOKIE_MAX_AGE,
+        path: "/",
+        sameSite: "lax",
+      })
+      queryClient.setQueryData(queryKey.scheme(), scheme)
+    },
+    [queryClient]
+  )
+
+  return [data, chooseScheme]
+}
+
+/**
+ * Applies the visitor's scheme after hydration. Call it once, at the app root.
+ * A scheme they chose wins; otherwise the page keeps following the system.
+ */
+export const useSchemeSync = () => {
+  const queryClient = useQueryClient()
 
   useEffect(() => {
-    if (typeof window === "undefined") return
+    const applyScheme = (scheme: SchemeType) =>
+      queryClient.setQueryData(queryKey.scheme(), scheme)
 
-    const cachedScheme = getCookie("scheme") as SchemeType
-    
-    // Determine the initial scheme
-    const getSystemScheme = () => 
-      window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+    const chosenScheme = getChosenScheme()
+    if (chosenScheme) applyScheme(chosenScheme)
+    if (!followsSystemScheme) return
 
-    const initialScheme = cachedScheme || (followsSystemTheme ? getSystemScheme() : data)
+    const mediaQuery = window.matchMedia(DARK_MODE_QUERY)
+    if (!chosenScheme) applyScheme(toScheme(mediaQuery.matches))
 
-    if (data !== initialScheme) {
-      setScheme(initialScheme as SchemeType)
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (!getChosenScheme()) applyScheme(toScheme(event.matches))
     }
 
-    // If following system theme, listen for changes
-    if (followsSystemTheme) {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
-      const handleChange = (e: MediaQueryListEvent) => {
-        // Only update if the user hasn't manually overridden (optional choice, 
-        // but usually 'system' means it follows system unless switched)
-        // Here we'll respect the switch if cachedScheme exists, 
-        // but if we want TRUE 'system' mode, we might ignore cache.
-        // For now, let's allow system changes to trigger updates.
-        const nextScheme = e.matches ? "dark" : "light"
-        setScheme(nextScheme)
-      }
-
-      mediaQuery.addEventListener("change", handleChange)
-      return () => mediaQuery.removeEventListener("change", handleChange)
-    }
-  }, [data, followsSystemTheme, setScheme])
-
-  return [data as SchemeType, setScheme]
+    mediaQuery.addEventListener("change", handleChange)
+    return () => mediaQuery.removeEventListener("change", handleChange)
+  }, [queryClient])
 }
 
 export default useScheme

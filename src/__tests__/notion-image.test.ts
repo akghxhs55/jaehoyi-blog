@@ -6,9 +6,39 @@ import {
   fetchNotionImageBody,
   getNotionImageCacheControl,
   isAllowedNotionImageUrl,
-  isValidNotionAttachmentSource,
+  isValidNotionFileSource,
   notionImageUrlExpiresSoon,
-} from "../pages/api/notion-image"
+} from "../apis/notion-client/notionImage"
+
+test("accepts the S3 address of an old Notion file, and no other bucket", () => {
+  const space = "40bb3e0e-ac29-4ac5-ac83-64cb70ce9bb0"
+  const file = "f797b3d0-0134-413f-94c6-1d0bfca3eff6"
+
+  assert.equal(
+    isValidNotionFileSource(
+      `https://prod-files-secure.s3.us-west-2.amazonaws.com/${space}/${file}/a.png`
+    ),
+    true
+  )
+  assert.equal(
+    isValidNotionFileSource(
+      `https://evil.s3.us-west-2.amazonaws.com/${space}/${file}/a.png`
+    ),
+    false
+  )
+})
+
+test("does not serve SVG through the image proxy", async () => {
+  const image = await fetchNotionImageBody(
+    "https://file.notion.so/image.svg",
+    (async () =>
+      new Response("<svg/>", {
+        headers: { "content-type": "image/svg+xml" },
+      })) as typeof fetch
+  )
+
+  assert.equal(image, undefined)
+})
 
 test("accepts only known Notion image hosts", () => {
   assert.equal(
@@ -32,13 +62,13 @@ test("accepts only known Notion image hosts", () => {
 
 test("accepts only Notion attachment sources", () => {
   assert.equal(
-    isValidNotionAttachmentSource(
+    isValidNotionFileSource(
       "attachment:87a5843b-d464-44ab-aa1f-0d8e2453338e:image.png"
     ),
     true
   )
   assert.equal(
-    isValidNotionAttachmentSource("https://example.com/a.png"),
+    isValidNotionFileSource("https://example.com/a.png"),
     false
   )
 })

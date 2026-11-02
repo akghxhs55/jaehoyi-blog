@@ -1,49 +1,30 @@
 import styled from "@emotion/styled"
+import Link from "next/link"
 import { useRouter } from "next/router"
-import React from "react"
+import { getFeedHref } from "src/libs/utils/feedUrl"
+import { FeedOrder } from "src/types"
 
-type TOrder = "asc" | "desc"
+const ORDERS: { value: FeedOrder; label: string }[] = [
+  { value: "desc", label: "Desc" },
+  { value: "asc", label: "Asc" },
+]
 
-type Props = {}
-
-const OrderButtons: React.FC<Props> = () => {
+const OrderButtons: React.FC = () => {
   const router = useRouter()
+  const currentOrder = router.query.order === "asc" ? "asc" : "desc"
 
-  const currentOrder = `${router.query.order || ``}` || ("desc" as TOrder)
-
-  const handleClickOrderBy = (value: TOrder) => {
-    const query = { ...router.query }
-    const tag = query.tag
-    const category = query.category as string | undefined
-
-    delete query.page
-    query.order = value
-
-    let pathname = "/"
-    if (category && typeof category === "string") {
-      pathname = `/category/${encodeURIComponent(category)}`
-      delete query.category
-    } else if (tag && typeof tag === "string") {
-      pathname = `/tag/${encodeURIComponent(tag)}`
-      delete query.tag
-    }
-
-    router.push({ pathname, query })
-  }
   return (
     <StyledWrapper>
-      <a
-        data-active={currentOrder === "desc"}
-        onClick={() => handleClickOrderBy("desc")}
-      >
-        Desc
-      </a>
-      <a
-        data-active={currentOrder === "asc"}
-        onClick={() => handleClickOrderBy("asc")}
-      >
-        Asc
-      </a>
+      {ORDERS.map(({ value, label }) => (
+        <Link
+          key={value}
+          href={getFeedHref({ ...router.query, order: value })}
+          prefetch={false}
+          data-active={currentOrder === value}
+        >
+          {label}
+        </Link>
+      ))}
     </StyledWrapper>
   )
 }

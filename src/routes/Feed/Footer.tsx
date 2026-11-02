@@ -2,23 +2,18 @@ import { CONFIG } from "site.config"
 import React from "react"
 import styled from "@emotion/styled"
 
-const d = new Date()
-const y = d.getFullYear()
-const from = +CONFIG.since
+const Footer: React.FC = () => {
+  const year = new Date().getFullYear()
+  const since = CONFIG.since || year
 
-type Props = {
-  className?: string
-}
-
-const Footer: React.FC<Props> = ({ className }) => {
   return (
-    <StyledWrapper className={className}>
+    <StyledWrapper>
       <a
         href={`https://github.com/${CONFIG.profile.github}`}
         target="_blank"
         rel="noreferrer"
       >
-        © {CONFIG.profile.name} {from === y || !from ? y : `${from} - ${y}`}
+        © {CONFIG.profile.name} {since === year ? year : `${since} - ${year}`}
       </a>
     </StyledWrapper>
   )

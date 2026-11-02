@@ -1,43 +1,35 @@
-import NavBar from "./NavBar"
-import Logo from "./Logo"
-import ThemeToggle from "./ThemeToggle"
 import styled from "@emotion/styled"
-import { zIndexes } from "src/styles/zIndexes"
-import usePostQuery from "src/hooks/usePostQuery"
 import { useRouter } from "next/router"
-import React, { useRef } from "react"
+import usePostQuery from "src/hooks/usePostQuery"
+import { getFeedHref } from "src/libs/utils/feedUrl"
+import { zIndexes } from "src/styles/zIndexes"
+import Logo from "./Logo"
+import NavBar from "./NavBar"
+import ThemeToggle from "./ThemeToggle"
 
-
-type Props = {
-  fullWidth: boolean
-}
-
-const Header: React.FC<Props> = ({ fullWidth }) => {
+const Header: React.FC = () => {
   const router = useRouter()
   const post = usePostQuery()
-  const showTitle = Boolean(post?.title) && router.pathname === "/[slug]"
+  const title = router.pathname === "/[slug]" ? post?.title : undefined
 
-  const searchInputRef = useRef<HTMLInputElement>(null)
-
-  const handleSearchSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
-    e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    const q = (formData.get("q") as string)?.trim()
-    if (q) {
-      router.push({ pathname: "/", query: { q } })
-    } else {
-      router.push("/")
-    }
+  const handleSearchSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault()
+    const q = new FormData(event.currentTarget).get("q")?.toString().trim()
+    router.push(getFeedHref({ q: q || undefined }))
   }
 
   return (
     <StyledWrapper>
-      <div data-full-width={fullWidth} className="container">
+      <div className="container">
         <Logo />
-        {showTitle && <div className="title" title={post!.title}>{post!.title}</div>}
+        {title && (
+          <div className="title" title={title}>
+            {title}
+          </div>
+        )}
         <div className="nav">
           <form className="search" role="search" onSubmit={handleSearchSubmit}>
-            <input ref={searchInputRef} name="q" type="search" placeholder="Search..." aria-label="Search posts" />
+            <input name="q" type="search" placeholder="Search..." aria-label="Search posts" />
           </form>
           <ThemeToggle />
           <NavBar />
@@ -67,12 +59,6 @@ const StyledWrapper = styled.div`
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
-    &[data-full-width="true"] {
-      @media (min-width: 768px) {
-        padding-left: 6rem;
-        padding-right: 6rem;
-      }
-    }
     > .title {
       min-width: 0;
       overflow: hidden;

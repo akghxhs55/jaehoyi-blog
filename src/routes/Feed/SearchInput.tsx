@@ -2,7 +2,7 @@ import styled from "@emotion/styled"
 import React, { InputHTMLAttributes, useRef } from "react"
 import { Emoji } from "src/components/Emoji"
 
-interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onSubmit'> {
+interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "onSubmit"> {
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
 }
 

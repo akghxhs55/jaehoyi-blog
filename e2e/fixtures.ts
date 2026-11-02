@@ -53,10 +53,11 @@ const paragraph = (id: string, value: string) =>
 
 export const CODE_TEXT = "const answer = 42"
 export const SPOILER_TEXT = "the hidden ending"
+export const MERMAID_TEXT = "graph TD; Start-->Finish"
 
 export const makeRecordMap = (post: TPost, index: number) => {
-  const ids = Array.from({ length: 6 }, (_, i) => blockId(index, i + 1))
-  const [firstHeader, intro, spoiler, code, secondHeader, outro] = ids
+  const ids = Array.from({ length: 7 }, (_, i) => blockId(index, i + 1))
+  const [firstHeader, intro, spoiler, code, mermaid, secondHeader, outro] = ids
 
   return {
     block: {
@@ -74,6 +75,10 @@ export const makeRecordMap = (post: TPost, index: number) => {
       [code]: block(code, "code", {
         title: [[CODE_TEXT]],
         language: [["JavaScript"]],
+      }),
+      [mermaid]: block(mermaid, "code", {
+        title: [[MERMAID_TEXT]],
+        language: [["Mermaid"]],
       }),
       [secondHeader]: block(secondHeader, "header", {
         title: [["Second section"]],

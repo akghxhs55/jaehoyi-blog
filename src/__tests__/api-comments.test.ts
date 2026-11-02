@@ -77,7 +77,7 @@ describe("GET /api/comments", () => {
     assert.equal(res.body[0].id, "ok")
   })
 
-  test("returns an empty list when Redis fails", async (t) => {
+  test("returns an uncached empty list when Redis fails", async (t) => {
     t.mock.method(console, "error", () => undefined)
     redis.failing = true
 
@@ -85,6 +85,7 @@ describe("GET /api/comments", () => {
 
     assert.equal(res.statusCode, 200)
     assert.deepEqual(res.body, [])
+    assert.equal(res.headers["cache-control"], "no-store")
   })
 })
 
@@ -93,6 +94,12 @@ describe("POST /api/comments", () => {
     assert.equal((await post({ slug: "post" })).statusCode, 400)
     assert.equal((await post({ content: "hello" })).statusCode, 400)
     assert.equal((await post({ slug: 1, content: "hello" })).statusCode, 400)
+  })
+
+  test("rejects content made of whitespace", async () => {
+    const res = await post({ slug: "post", content: "  \n " })
+
+    assert.equal(res.statusCode, 400)
   })
 
   test("rejects a slug that is too long", async () => {
@@ -161,6 +168,15 @@ describe("POST /api/comments", () => {
       nx: true,
     })
     assert.equal(redis.lists.get("comments:post")?.length, 2)
+  })
+
+  test("limits by the client address of a forwarded chain", async () => {
+    const body = { slug: "post", content: "hello" }
+
+    await post(body, { "x-forwarded-for": "1.1.1.1, 10.0.0.1" })
+    const second = await post(body, { "x-forwarded-for": "1.1.1.1, 10.0.0.2" })
+
+    assert.equal(second.statusCode, 429)
   })
 
   test("reports a storage failure", async () => {

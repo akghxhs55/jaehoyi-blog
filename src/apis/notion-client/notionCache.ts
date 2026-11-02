@@ -92,14 +92,20 @@ async function runWithBuildRequestLock<T>(operation: () => Promise<T>) {
   }
 }
 
+const getCachePaths = (key: string) => {
+  const safeKey = key.replace(/[^a-zA-Z0-9._-]/g, "_")
+  return {
+    filePath: path.join(cacheDir, `${safeKey}.json`),
+    lockPath: path.join(cacheDir, `${safeKey}.lock`),
+  }
+}
+
 export async function withNotionFileCache<T>(
   key: string,
   ttlMs: number,
   fetcher: () => Promise<T>
 ) {
-  const safeKey = key.replace(/[^a-zA-Z0-9._-]/g, "_")
-  const filePath = path.join(cacheDir, `${safeKey}.json`)
-  const lockPath = path.join(cacheDir, `${safeKey}.lock`)
+  const { filePath, lockPath } = getCachePaths(key)
 
   const cached = await readCacheFile<T>(filePath, ttlMs)
   if (cached) return cached
@@ -120,9 +126,7 @@ export async function withNotionFileCache<T>(
 }
 
 export async function clearNotionFileCache(key: string) {
-  const safeKey = key.replace(/[^a-zA-Z0-9._-]/g, "_")
-  const filePath = path.join(cacheDir, `${safeKey}.json`)
-  const lockPath = path.join(cacheDir, `${safeKey}.lock`)
+  const { filePath, lockPath } = getCachePaths(key)
 
   await Promise.all([
     fs.unlink(filePath).catch(() => undefined),
@@ -130,16 +134,20 @@ export async function clearNotionFileCache(key: string) {
   ])
 }
 
+type NotionRequestError = {
+  status?: number
+  statusCode?: number
+  response?: { status?: number }
+}
+
 function isRetryableNotionError(error: unknown) {
-  const status =
-    (error as any)?.status ||
-    (error as any)?.statusCode ||
-    (error as any)?.response?.status
+  const { status, statusCode, response } = (error ?? {}) as NotionRequestError
+  const httpStatus = status || statusCode || response?.status
   const message = error instanceof Error ? error.message : String(error)
 
   return (
-    status === 429 ||
-    (typeof status === "number" && status >= 500) ||
+    httpStatus === 429 ||
+    (typeof httpStatus === "number" && httpStatus >= 500) ||
     message.includes("429") ||
     message.includes("loadPageChunk")
   )
@@ -148,7 +156,7 @@ function isRetryableNotionError(error: unknown) {
 export async function withNotionRetry<T>(operation: () => Promise<T>) {
   const maxAttempts = isProductionBuild ? 6 : isVercelRuntime ? 1 : 3
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     try {
       return await runWithBuildRequestLock(operation)
     } catch (error) {
@@ -162,8 +170,6 @@ export async function withNotionRetry<T>(operation: () => Promise<T>) {
       await sleep(backoffMs)
     }
   }
-
-  return runWithBuildRequestLock(operation)
 }
 
 export const getNotionFetchOptions = () => ({

@@ -3,10 +3,9 @@ import Image from "next/image"
 import React from "react"
 import { CONFIG } from "site.config"
 import { Emoji } from "src/components/Emoji"
+import { surfaceColor } from "src/styles"
 
-type Props = {}
-
-const ProfileCard: React.FC<Props> = () => {
+const ProfileCard: React.FC = () => {
   return (
     <StyledWrapper>
       <div className="title">
@@ -17,9 +16,9 @@ const ProfileCard: React.FC<Props> = () => {
           <Image src={CONFIG.profile.image} fill alt="" sizes="(max-width: 1024px) 100vw, 25vw" />
         </div>
         <div className="mid">
-          <div className=" name">{CONFIG.profile.name}</div>
+          <div className="name">{CONFIG.profile.name}</div>
           <div className="role">{CONFIG.profile.role}</div>
-          <div className="text-sm mb-2">{CONFIG.profile.bio}</div>
+          <div className="bio">{CONFIG.profile.bio}</div>
         </div>
       </div>
     </StyledWrapper>
@@ -37,8 +36,7 @@ const StyledWrapper = styled.div`
     margin-bottom: 2.25rem;
     border-radius: 1rem;
     width: 100%;
-    background-color: ${({ theme }) =>
-      theme.scheme === "light" ? "white" : theme.colors.gray4};
+    background-color: ${surfaceColor};
     @media (min-width: 768px) {
       padding: 1rem;
     }

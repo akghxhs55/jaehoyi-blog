@@ -1,46 +1,45 @@
-import React from "react"
-import PostHeader from "./PostHeader"
-import Footer from "./PostFooter"
-import CommentBox from "./CommentBox"
-import Category from "src/components/Category"
 import styled from "@emotion/styled"
+import Category from "src/components/Category"
+import { surfaceColor } from "src/styles"
+import { PostDetail as PostDetailData } from "src/types"
 import NotionRenderer from "../components/NotionRenderer"
 import TableOfContents from "../components/TableOfContents"
-import usePostQuery from "src/hooks/usePostQuery"
+import CommentBox from "./CommentBox"
 import LikeButton from "./LikeButton"
+import Footer from "./PostFooter"
+import PostHeader from "./PostHeader"
 
-type Props = {}
+type Props = {
+  post: PostDetailData
+}
 
-const PostDetail: React.FC<Props> = () => {
-  const data = usePostQuery()
-
-  if (!data) return null
-
-  const category = (data.category && data.category?.[0]) || undefined
+const PostDetail: React.FC<Props> = ({ post }) => {
+  const category = post.category?.[0]
+  const isPost = post.type[0] === "Post"
 
   return (
     <StyledWrapper>
       <article>
         {category && (
           <div css={{ marginBottom: "0.5rem" }}>
-            <Category readOnly={data.status?.[0] === "PublicOnDetail"}>
+            <Category readOnly={post.status[0] === "PublicOnDetail"}>
               {category}
             </Category>
           </div>
         )}
-        {data.type[0] === "Post" && <PostHeader data={data} />}
+        {isPost && <PostHeader data={post} />}
         <div>
-          <NotionRenderer pageId={data.id} recordMap={data.recordMap} />
+          <NotionRenderer pageId={post.id} recordMap={post.recordMap} />
         </div>
-        {data.type[0] === "Post" && (
+        {isPost && (
           <>
-            <LikeButton />
+            <LikeButton slug={post.slug} />
             <Footer />
-            <CommentBox data={data} />
+            <CommentBox postId={post.id} />
           </>
         )}
       </article>
-      <TableOfContents recordMap={data.recordMap} />
+      <TableOfContents pageId={post.id} recordMap={post.recordMap} />
     </StyledWrapper>
   )
 }
@@ -54,8 +53,7 @@ const StyledWrapper = styled.div`
   padding-bottom: 3rem;
   border-radius: 1.5rem;
   max-width: 62rem;
-  background-color: ${({ theme }) =>
-    theme.scheme === "light" ? "white" : theme.colors.gray4};
+  background-color: ${surfaceColor};
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   margin: 0 auto;

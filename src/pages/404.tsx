@@ -1,26 +1,17 @@
-import { CONFIG } from "../../site.config"
-import { NextPageWithLayout } from "../types"
-import CustomError from "../routes/Error"
+import { CONFIG } from "site.config"
 import MetaConfig from "src/components/MetaConfig"
+import CustomError from "src/routes/Error"
 
-const NotFoundPage: NextPageWithLayout = () => {
-  return <CustomError />
-}
-
-NotFoundPage.getLayout = (page) => {
-  return (
-    <>
-      <MetaConfig
-        {...{
-          title: CONFIG.blog.title,
-          description: CONFIG.blog.description,
-          type: "website",
-          url: CONFIG.link,
-        }}
-      />
-      {page}
-    </>
-  )
-}
+const NotFoundPage = () => (
+  <>
+    <MetaConfig
+      title={CONFIG.blog.title}
+      description={CONFIG.blog.description}
+      type="Website"
+      url={CONFIG.link}
+    />
+    <CustomError />
+  </>
+)
 
 export default NotFoundPage

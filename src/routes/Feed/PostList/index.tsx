@@ -1,43 +1,45 @@
+import { useQuery } from "@tanstack/react-query"
+import { queryKey } from "src/constants/queryKey"
 import PostCard from "src/routes/Feed/PostList/PostCard"
 import { TPost } from "src/types"
-import { useMemo } from "react"
-import { useQuery } from "@tanstack/react-query"
 
 type Props = {
   posts: TPost[]
-  q: string
 }
 
-const PostList: React.FC<Props> = ({ posts, q }) => {
-  const slugs = useMemo(() => posts.map((p) => p.slug).filter(Boolean), [posts])
+const PostList: React.FC<Props> = ({ posts }) => {
+  const slugs = posts.map((post) => post.slug)
 
   const { data: counts } = useQuery<Record<string, number>>({
-    queryKey: ["likes", "batch", slugs],
+    queryKey: queryKey.likeCounts(slugs),
     enabled: typeof window !== "undefined" && slugs.length > 0,
     staleTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
     retry: 0,
     queryFn: async () => {
       const params = new URLSearchParams({ slugs: slugs.join(",") })
-      const res = await fetch(`/api/likes?${params.toString()}`, { cache: "no-store" })
+      const res = await fetch(`/api/likes?${params}`, { cache: "no-store" })
       if (!res.ok) throw new Error("Failed to fetch likes counts")
-      const json = await res.json()
-      return (json.counts || {}) as Record<string, number>
+      const { counts } = (await res.json()) as {
+        counts: Record<string, number>
+      }
+      return counts
     },
   })
 
   return (
-    <>
-      <div className="my-2">
-        {!posts.length && (
-          <p className="text-gray-500 dark:text-gray-300">Nothing! 😺</p>
-        )}
-        {posts.map((post, idx) => (
-          <PostCard key={post.id} data={post} priority={idx === 0} likeCount={counts?.[post.slug]} />
-        ))}
-      </div>
-    </>
-  );
+    <div>
+      {posts.length === 0 && <p>Nothing! 😺</p>}
+      {posts.map((post, index) => (
+        <PostCard
+          key={post.id}
+          data={post}
+          priority={index === 0}
+          likeCount={counts?.[post.slug]}
+        />
+      ))}
+    </div>
+  )
 }
 
 export default PostList

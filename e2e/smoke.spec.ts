@@ -104,6 +104,26 @@ test.describe("feed", () => {
     await expect(tagLink(page, GAME_TAG)).toHaveAttribute("data-active", "true")
   })
 
+  test("keeps the page when restoring the saved tag mode", async ({ page }) => {
+    await page.goto("/")
+    await tagMode(page).click()
+    await expectUrl(page, "/?tagMode=or")
+
+    await page.goto("/page/2")
+
+    await expectUrl(page, "/page/2?tagMode=or")
+    await expect(tagMode(page)).toHaveText("OR")
+    await expect(page.getByText("Page 2 / 2")).toBeVisible()
+  })
+
+  test("opens a category from a post card", async ({ page }) => {
+    await page.goto("/")
+
+    await postCards(page).getByRole("link", { name: CATEGORY }).click()
+
+    await expectUrl(page, `/category/${CATEGORY}`)
+  })
+
   test("filters by category", async ({ page }) => {
     await page.goto("/")
 
@@ -182,7 +202,7 @@ test.describe("post detail", () => {
   })
 
   test("highlights and copies code", async ({ page }) => {
-    const code = page.locator("pre.notion-code")
+    const code = page.locator("pre.notion-code.language-javascript")
 
     await expect(code.locator("span.token").first()).toBeVisible()
     await expect(code).toContainText(CODE_TEXT)
@@ -195,6 +215,16 @@ test.describe("post detail", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       CODE_TEXT
     )
+  })
+
+  test("draws mermaid diagrams in both color schemes", async ({ page }) => {
+    const diagram = page.locator("pre.language-mermaid svg")
+    await expect(diagram).toBeVisible()
+
+    await page.getByRole("button", { name: "Switch to dark mode" }).click()
+    await expect(page.getByText("🌙")).toBeVisible()
+    await expect(diagram).toBeVisible()
+    await expect(diagram).toContainText("Finish")
   })
 
   test("reveals spoilers with the mouse and the keyboard", async ({ page }) => {
@@ -212,7 +242,7 @@ test.describe("post detail", () => {
   test("navigates with the table of contents", async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 300 })
 
-    const entry = page.locator("aside nav div", { hasText: "Second section" })
+    const entry = page.locator("aside nav button", { hasText: "Second section" })
     await entry.click()
 
     await expect

@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import Head from "next/head"
-
-import SearchInput from "./SearchInput"
-import { FeedHeader } from "./FeedHeader"
-import Footer from "./Footer"
 import styled from "@emotion/styled"
-import TagList from "./TagList"
-import MobileProfileCard from "./MobileProfileCard"
-import ProfileCard from "./ProfileCard"
-import ServiceCard from "./ServiceCard"
-import ContactCard from "./ContactCard"
-import PostList from "./PostList"
-import { TPost } from "src/types"
+import Head from "next/head"
 import { useRouter } from "next/router"
-import { filterPosts } from "./PostList/filterPosts"
-import { DEFAULT_CATEGORY } from "src/constants"
-import { CONFIG } from "site.config"
+import { useState } from "react"
 import Pagination from "src/components/Pagination"
+import { DEFAULT_CATEGORY } from "src/constants"
+import { getFeedHref } from "src/libs/utils/feedUrl"
+import { paginate, parsePage } from "src/libs/utils/pagination"
+import { TPost } from "src/types"
+import ContactCard from "./ContactCard"
+import { FeedHeader } from "./FeedHeader"
+import { filterFeedPosts } from "./filterFeedPosts"
+import Footer from "./Footer"
+import MobileProfileCard from "./MobileProfileCard"
+import PostList from "./PostList"
+import ProfileCard from "./ProfileCard"
+import SearchInput from "./SearchInput"
+import TagList from "./TagList"
+import useTagMode from "./useTagMode"
 
 const HEADER_HEIGHT = 73
 
@@ -26,135 +26,42 @@ type Props = {
   categoryPosts?: TPost[]
 }
 
-const TAG_MODE_STORAGE_KEY = "feed_tag_mode"
-
 const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
   const router = useRouter()
+  const { tag, category, order } = router.query
   const q = typeof router.query.q === "string" ? router.query.q : ""
-  const [inputQ, setInputQ] = useState(q)
+  const [tagMode, toggleTagMode] = useTagMode()
 
   // Keep input value in sync with the current query param, but do not live-filter
+  const [inputQ, setInputQ] = useState(q)
   const [prevQ, setPrevQ] = useState(q)
   if (q !== prevQ) {
     setPrevQ(q)
     setInputQ(q)
   }
 
-  const [tagMode, setTagMode] = useState<"and" | "or">(() => {
-    // 쿼리에 명시된 값이 있으면 우선 사용
-    const raw = typeof window === "undefined" ? undefined : router.query.tagMode
-    if (raw === "or" || raw === "and") return raw
-    if (Array.isArray(raw)) {
-      const v = raw[0]
-      if (v === "or" || v === "and") return v
-    }
-    return "and"
-  })
-
-  // Follow changes to the tagMode query param. Comparing with the previous query
-  // value (not tagMode) keeps toggleTagMode's update while router.push is pending.
-  const queryTagMode = router.query.tagMode
-  const [prevQueryTagMode, setPrevQueryTagMode] = useState(queryTagMode)
-  if (queryTagMode !== prevQueryTagMode) {
-    setPrevQueryTagMode(queryTagMode)
-    if (queryTagMode === "and" || queryTagMode === "or") setTagMode(queryTagMode)
-  }
-
-  const getBaseDetail = useCallback(() => {
-    const query = { ...router.query }
-    const tag = query.tag
-    const category = query.category as string | undefined
-
-    delete (query as any).page
-
-    let pathname = "/"
-    if (category && typeof category === "string" && category.trim().length > 0) {
-      pathname = `/category/${encodeURIComponent(category)}`
-      delete (query as any).category
-    } else if (tag && typeof tag === "string" && tag.trim().length > 0) {
-      pathname = `/tag/${encodeURIComponent(tag)}`
-      delete (query as any).tag
-    } else {
-      // Clean up empty parameters if they exist, but keep a multi-tag selection
-      if (!Array.isArray(tag)) delete (query as any).tag
-      delete (query as any).category
-    }
-    return { pathname, query }
-  }, [router.query])
-
-  // 마운트 시 로컬 스토리지에서 모드 복원 (쿼리에 명시가 없을 때만)
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    if (!router.isReady) return
-
-    const rawQuery = router.query.tagMode
-    if (rawQuery === "and" || rawQuery === "or") return
-
-    const stored = window.localStorage.getItem(TAG_MODE_STORAGE_KEY) as
-      | "and"
-      | "or"
-      | null
-    if (stored === "and" || stored === "or") {
-      const { pathname, query } = getBaseDetail()
-      ;(query as any).tagMode = stored
-      router.replace({ pathname, query }, undefined, { shallow: true })
-    }
-  }, [getBaseDetail, router])
-
-  const toggleTagMode = () => {
-    const nextMode: "and" | "or" = tagMode === "and" ? "or" : "and"
-    setTagMode(nextMode)
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(TAG_MODE_STORAGE_KEY, nextMode)
-    }
-
-    const { pathname, query } = getBaseDetail()
-    ;(query as any).tagMode = nextMode
-    router.push({ pathname, query })
-  }
-
-  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
-    // Route-based navigation: keep current context (tag/category) if present
-    // and reset the page when performing a new search
-    const { pathname, query } = getBaseDetail()
-
-    const nextQ = inputQ?.trim() || ""
-    if (nextQ) (query as any).q = nextQ
-    else delete (query as any).q
-
-    router.push({ pathname, query })
-  }
-
-  const { paginatedPosts, totalPages, currentPage } = useMemo(() => {
-    const tag = router.query.tag
-    const category =
-      typeof router.query.category === "string"
-        ? router.query.category
-        : DEFAULT_CATEGORY
-    const order = (typeof router.query.order === "string" ? router.query.order : "desc") as
-      | "asc"
-      | "desc"
-    const filtered = filterPosts({ posts, q, tag, category, order, tagMode })
-
-    const postsPerPage = CONFIG.postsPerPage
-    const rawPage = router.query.page
-    const pageNum = Number(Array.isArray(rawPage) ? rawPage[0] : rawPage) || 1
-    const safePage = Math.max(
-      1,
-      Math.min(pageNum, Math.max(1, Math.ceil(filtered.length / postsPerPage))),
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    router.push(
+      getFeedHref({ ...router.query, q: inputQ.trim() || undefined })
     )
-    const start = (safePage - 1) * postsPerPage
-    const end = start + postsPerPage
+  }
 
-    return {
-      paginatedPosts: filtered.slice(start, end),
-      totalPages: Math.max(1, Math.ceil(filtered.length / postsPerPage)),
-      currentPage: safePage,
-    }
-  }, [posts, q, router.query.tag, router.query.category, router.query.order, router.query.page, tagMode])
+  const {
+    items: visiblePosts,
+    currentPage,
+    totalPages,
+  } = paginate(
+    filterFeedPosts({
+      posts,
+      q,
+      tag,
+      category: typeof category === "string" ? category : DEFAULT_CATEGORY,
+      order: order === "asc" ? "asc" : "desc",
+      tagMode,
+    }),
+    parsePage(router.query.page) ?? 1
+  )
 
   return (
     <>
@@ -183,7 +90,7 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
             <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />
           </div>
           <FeedHeader posts={categoryPosts} />
-          <PostList posts={paginatedPosts} q={q} />
+          <PostList posts={visiblePosts} />
           <Pagination currentPage={currentPage} totalPages={totalPages} />
           <div className="footer">
             <Footer />
@@ -196,7 +103,6 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
           }}
         >
           <ProfileCard />
-          <ServiceCard />
           <ContactCard />
           <div className="footer">
             <Footer />

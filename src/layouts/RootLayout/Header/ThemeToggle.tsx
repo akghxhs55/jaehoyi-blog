@@ -1,26 +1,19 @@
-import styled from "@emotion/styled"
-import React from "react"
 import { Emoji } from "src/components/Emoji"
 import useScheme from "src/hooks/useScheme"
 
-type Props = {}
-
-const ThemeToggle: React.FC<Props> = () => {
+const ThemeToggle: React.FC = () => {
   const [scheme, setScheme] = useScheme()
-
-  const handleClick = () => {
-    setScheme(scheme === "light" ? "dark" : "light")
-  }
+  const nextScheme = scheme === "light" ? "dark" : "light"
 
   return (
-    <StyledWrapper onClick={handleClick}>
+    <button
+      type="button"
+      aria-label={`Switch to ${nextScheme} mode`}
+      onClick={() => setScheme(nextScheme)}
+    >
       <Emoji>{scheme === "light" ? "☀️" : "🌙"}</Emoji>
-    </StyledWrapper>
+    </button>
   )
 }
 
 export default ThemeToggle
-
-const StyledWrapper = styled.div`
-  cursor: pointer;
-`

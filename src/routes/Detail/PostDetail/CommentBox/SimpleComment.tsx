@@ -1,28 +1,29 @@
-import React, { useState } from "react"
 import styled from "@emotion/styled"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
+import { queryKey } from "src/constants/queryKey"
 import { formatDate } from "src/libs/utils"
-
-type CommentData = {
-  id: string
-  date: number
-  author: string
-  content: string
-}
+import { CommentData } from "src/types"
 
 type Props = {
   slug: string
 }
 
-const getRecentLocalComments = (slug: string) => {
-  if (typeof window !== "object") return []
+// The CDN keeps comments for 5 minutes, so a new one is shown from local storage
+// until it can appear in the server response.
+const LOCAL_COMMENT_TTL_MS = 5 * 60 * 1000
 
+const localCommentsKey = (slug: string) => `local_comments_${slug}`
+
+const getRecentLocalComments = (slug: string): CommentData[] => {
   try {
-    const stored = localStorage.getItem(`local_comments_${slug}`)
+    const stored = localStorage.getItem(localCommentsKey(slug))
     if (!stored) return []
 
-    const parsed = JSON.parse(stored)
-    return parsed.filter((c: CommentData) => Date.now() - c.date < 1000 * 60 * 5)
+    const comments: CommentData[] = JSON.parse(stored)
+    return comments.filter(
+      (comment) => Date.now() - comment.date < LOCAL_COMMENT_TTL_MS
+    )
   } catch {
     return []
   }
@@ -37,9 +38,10 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
   )
 
   const { data: serverComments, isLoading } = useQuery<CommentData[]>({
-    queryKey: ["comments", slug],
+    queryKey: queryKey.comments(slug),
     queryFn: async () => {
-      const res = await fetch(`/api/comments?slug=${slug}`)
+      const params = new URLSearchParams({ slug })
+      const res = await fetch(`/api/comments?${params}`)
       if (!res.ok) throw new Error("Failed to fetch comments")
       return res.json()
     },
@@ -57,35 +59,30 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
       if (!res.ok) throw new Error("Failed to post comment")
       return res.json()
     },
-    onSuccess: (newComment) => {
-      // 1. Update React Query cache immediately for current session
-      queryClient.setQueryData<CommentData[]>(["comments", slug], (old) => {
-        return [newComment, ...(old || [])]
-      })
+    onSuccess: (newComment: CommentData) => {
+      queryClient.setQueryData<CommentData[]>(
+        queryKey.comments(slug),
+        (old = []) => [newComment, ...old]
+      )
 
-      // 2. Save to localStorage for 'fake' persistence across refreshes
       const updatedLocal = [newComment, ...localComments]
       setLocalComments(updatedLocal)
-      localStorage.setItem(`local_comments_${slug}`, JSON.stringify(updatedLocal))
+      localStorage.setItem(localCommentsKey(slug), JSON.stringify(updatedLocal))
 
       setContent("")
       setAuthor("")
     },
   })
 
-  // Merge server comments and local pending comments
-  // Removing duplicates based on ID
-  const displayedComments = React.useMemo(() => {
-    const combined = [...localComments, ...(serverComments || [])]
-    const unique = new Map()
-    combined.forEach((c) => {
-      if (!unique.has(c.id)) unique.set(c.id, c)
-    })
+  // A comment can be both in local storage and in the server response.
+  const displayedComments = useMemo(() => {
+    const combined = [...localComments, ...(serverComments ?? [])]
+    const unique = new Map(combined.map((comment) => [comment.id, comment]))
     return Array.from(unique.values()).sort((a, b) => b.date - a.date)
   }, [serverComments, localComments])
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
     if (!content.trim()) return
     mutation.mutate({ author: author || "Anonymous", content })
   }
@@ -93,7 +90,7 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
   return (
     <StyledWrapper>
       <div className="comment-header">
-        💬 Comments ({displayedComments.length || 0})
+        💬 Comments ({displayedComments.length})
       </div>
 
       <form onSubmit={handleSubmit} className="comment-form">
@@ -114,6 +111,11 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
         <button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? "Posting..." : "Post Comment"}
         </button>
+        {mutation.isError && (
+          <p className="error" role="alert">
+            Could not post your comment. Please try again in a minute.
+          </p>
+        )}
       </form>
 
       <div className="comment-list">
@@ -167,6 +169,13 @@ const StyledWrapper = styled.div`
         outline: none;
         border-color: ${({ theme }) => theme.colors.blue9};
       }
+    }
+
+    .error {
+      margin: 0;
+      align-self: flex-end;
+      font-size: 0.85rem;
+      color: ${({ theme }) => theme.colors.red10};
     }
 
     button {

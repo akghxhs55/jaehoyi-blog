@@ -1,22 +1,19 @@
-import { useRouter } from "next/router"
-import React from "react"
-import { COLOR_SET } from "./constants"
 import styled from "@emotion/styled"
-import { colors } from "src/styles"
 import { DEFAULT_CATEGORY } from "src/constants"
+import { colors } from "src/styles"
+import useLinkBehavior from "../useLinkBehavior"
+import { COLOR_SET } from "./constants"
 
-export const getColorClassByName = (name: string): string => {
-  try {
-    let sum = 0
-    name.split("").forEach((alphabet) => (sum = sum + alphabet.charCodeAt(0)))
-    const colorKey = sum
-      .toString(16)
-      ?.[sum.toString(16).length - 1].toUpperCase()
-    return COLOR_SET[colorKey]
-  } catch {
-    return COLOR_SET[0]
-  }
+const getCategoryColor = (name: string) => {
+  const sum = Array.from(name).reduce(
+    (total, char) => total + (char.codePointAt(0) ?? 0),
+    0
+  )
+  return COLOR_SET[sum % COLOR_SET.length]
 }
+
+const getCategoryHref = (name: string) =>
+  name === DEFAULT_CATEGORY ? "/" : `/category/${encodeURIComponent(name)}`
 
 type Props = {
   children: string
@@ -24,21 +21,13 @@ type Props = {
 }
 
 const Category: React.FC<Props> = ({ readOnly = false, children }) => {
-  const router = useRouter()
+  const linkProps = useLinkBehavior(getCategoryHref(children))
 
-  const handleClick = (value: string) => {
-    if (readOnly) return
-    if (value === DEFAULT_CATEGORY) {
-      router.push(`/`)
-    } else {
-      router.push(`/category/${encodeURIComponent(value)}`)
-    }
-  }
   return (
     <StyledWrapper
-      onClick={() => handleClick(children)}
+      {...(readOnly ? {} : linkProps)}
       css={{
-        backgroundColor: getColorClassByName(children),
+        backgroundColor: getCategoryColor(children),
         cursor: readOnly ? "default" : "pointer",
       }}
     >

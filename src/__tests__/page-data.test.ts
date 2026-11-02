@@ -97,7 +97,7 @@ describe("home and list pages", () => {
     assert.equal(fallback, "blocking")
   })
 
-  for (const page of ["abc", "0", "-1"]) {
+  for (const page of ["abc", "0", "-1", "1.5", "1e1"]) {
     test(`list page "${page}" does not exist`, async () => {
       assert.deepEqual(
         await staticProps(await pages.list(), { page }),

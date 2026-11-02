@@ -1,4 +1,6 @@
 import RSS from "rss"
+import { getPostDate, getTopSelectItems } from "src/libs/utils/notion"
+import { getTotalPages } from "src/libs/utils/pagination"
 import { TPosts } from "src/types"
 import { CONFIG } from "../site.config.js"
 
@@ -11,88 +13,41 @@ function escapeXml(value: string) {
     .replace(/'/g, "&apos;")
 }
 
+type SitemapUrl = {
+  loc: string
+  lastmod: string
+  priority: string
+}
+
+const toLastmod = (date: string | number) => new Date(date).toISOString()
+
 export function createSitemapXml(posts: TPosts) {
-  const latest =
-    posts[0]?.date?.start_date || posts[0]?.createdTime || Date.now()
+  const lastmod = toLastmod(posts[0] ? getPostDate(posts[0]) : Date.now())
+  const listPages = Math.min(5, getTotalPages(posts.length))
 
-  const urls: {
-    loc: string
-    lastmod: string
-    changefreq: string
-    priority: string
-  }[] = [
-    {
-      loc: CONFIG.link,
-      lastmod: new Date(latest).toISOString(),
-      changefreq: "daily",
-      priority: "1.0",
-    },
-  ]
-
-  const postsPerPage = CONFIG.postsPerPage || 10
-  const totalPages = Math.max(1, Math.ceil(posts.length / postsPerPage))
-  const pageCap = Math.min(5, totalPages)
-  for (let page = 1; page <= pageCap; page++) {
-    urls.push({
-      loc: `${CONFIG.link}/page/${page}`,
-      lastmod: new Date(latest).toISOString(),
-      changefreq: "daily",
+  const urls: SitemapUrl[] = [
+    { loc: CONFIG.link, lastmod, priority: "1.0" },
+    ...Array.from({ length: listPages }, (_, index) => ({
+      loc: `${CONFIG.link}/page/${index + 1}`,
+      lastmod,
       priority: "0.6",
-    })
-  }
-
-  const tagCount: Record<string, number> = {}
-  const categoryCount: Record<string, number> = {}
-
-  for (const post of posts) {
-    for (const tag of post.tags || []) {
-      tagCount[tag] = (tagCount[tag] || 0) + 1
-    }
-
-    const category = Array.isArray(post.category)
-      ? post.category[0]
-      : post.category
-    if (category) {
-      categoryCount[category] = (categoryCount[category] || 0) + 1
-    }
-  }
-
-  const topTags = Object.entries(tagCount)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 50)
-    .map(([tag]) => tag)
-  const topCategories = Object.entries(categoryCount)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 50)
-    .map(([category]) => category)
-
-  for (const tag of topTags) {
-    urls.push({
+    })),
+    ...getTopSelectItems("tags", posts).map((tag) => ({
       loc: `${CONFIG.link}/tag/${encodeURIComponent(tag)}`,
-      lastmod: new Date(latest).toISOString(),
-      changefreq: "daily",
+      lastmod,
       priority: "0.5",
-    })
-  }
-
-  for (const category of topCategories) {
-    urls.push({
+    })),
+    ...getTopSelectItems("category", posts).map((category) => ({
       loc: `${CONFIG.link}/category/${encodeURIComponent(category)}`,
-      lastmod: new Date(latest).toISOString(),
-      changefreq: "daily",
+      lastmod,
       priority: "0.5",
-    })
-  }
-
-  for (const post of posts) {
-    const date = post.date?.start_date || post.createdTime || Date.now()
-    urls.push({
+    })),
+    ...posts.map((post) => ({
       loc: encodeURI(`${CONFIG.link}/${post.slug}`),
-      lastmod: new Date(date).toISOString(),
-      changefreq: "daily",
+      lastmod: toLastmod(getPostDate(post)),
       priority: "0.7",
-    })
-  }
+    })),
+  ]
 
   return (
     `<?xml version="1.0" encoding="UTF-8"?>` +
@@ -103,7 +58,7 @@ export function createSitemapXml(posts: TPosts) {
           `\n  <url>` +
           `\n    <loc>${escapeXml(url.loc)}</loc>` +
           `\n    <lastmod>${escapeXml(url.lastmod)}</lastmod>` +
-          `\n    <changefreq>${url.changefreq}</changefreq>` +
+          `\n    <changefreq>daily</changefreq>` +
           `\n    <priority>${url.priority}</priority>` +
           `\n  </url>`
       )
@@ -122,18 +77,18 @@ export function createRssXml(posts: TPosts) {
     pubDate: new Date(),
   })
 
-  posts.forEach((post) => {
+  for (const post of posts) {
     const url = `${CONFIG.link}/${encodeURIComponent(post.slug)}`
 
     feed.item({
       title: post.title,
       description: post.summary || CONFIG.blog.description,
-      url: url,
+      url,
       guid: url,
-      date: new Date(post.date?.start_date || post.createdTime),
+      date: new Date(getPostDate(post)),
       author: CONFIG.profile.name,
     })
-  })
+  }
 
   return feed.xml({ indent: true })
 }

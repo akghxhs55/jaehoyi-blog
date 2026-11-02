@@ -1,26 +1,30 @@
-import React, { ReactNode } from "react"
-import { ThemeProvider } from "./ThemeProvider"
-import useScheme from "src/hooks/useScheme"
-import Header from "./Header"
 import styled from "@emotion/styled"
+import dynamic from "next/dynamic"
+import { ReactNode } from "react"
+import useScheme, { useSchemeSync } from "src/hooks/useScheme"
 import Scripts from "src/layouts/RootLayout/Scripts"
+import Header from "./Header"
+import { ThemeProvider } from "./ThemeProvider"
 import useGtagEffect from "./useGtagEffect"
+
+const Analytics = dynamic(
+  () => import("@vercel/analytics/next").then((mod) => mod.Analytics),
+  { ssr: false }
+)
 
 type Props = {
   children: ReactNode
 }
 
-import dynamic from "next/dynamic";
-const Analytics = dynamic(() => import("@vercel/analytics/next").then(mod => mod.Analytics), { ssr: false });
-
 const RootLayout = ({ children }: Props) => {
   const [scheme] = useScheme()
+  useSchemeSync()
   useGtagEffect()
 
   return (
     <ThemeProvider scheme={scheme}>
       <Scripts />
-      <Header fullWidth={false} />
+      <Header />
       <StyledMain>
         {children}
         <Analytics />

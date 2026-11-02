@@ -1,57 +1,41 @@
 import { ExtendedRecordMap } from "notion-types"
+import { getBlockValue } from "notion-utils"
 
-const getBlockValue = (entry: unknown) =>
-  (entry as any)?.value?.value || (entry as any)?.value
+type BlockEntry = ExtendedRecordMap["block"][string]
 
-const sanitizeBlockEntry = (entry: unknown) => {
-  const outer = entry as any
-  const value = getBlockValue(entry)
-  if (!value) return entry
-
-  const sanitizedValue = { ...value }
-  delete sanitizedValue.crdt_data
-  delete sanitizedValue.crdt_format_version
-
-  if (outer?.value?.value) {
-    return {
-      ...outer,
-      value: {
-        ...outer.value,
-        value: sanitizedValue,
-      },
-    }
+const sanitizeBlock = <T>(value: T): T => {
+  const { crdt_data, crdt_format_version, ...block } = value as T & {
+    crdt_data?: unknown
+    crdt_format_version?: unknown
   }
-
-  if (outer?.value) {
-    return {
-      ...outer,
-      value: sanitizedValue,
-    }
-  }
-
-  return {
-    ...outer,
-    value: sanitizedValue,
-  }
+  return block as T
 }
 
-const collectReachableBlockIds = (recordMap: ExtendedRecordMap, rootBlockId: string) => {
+/** Removes CRDT data from a block entry shaped `{ value }` or `{ value: { value } }`. */
+const sanitizeBlockEntry = (entry: BlockEntry): BlockEntry => {
+  const inner = entry.value as unknown as { value?: unknown } | undefined
+
+  return {
+    ...entry,
+    value: inner?.value
+      ? { ...inner, value: sanitizeBlock(inner.value) }
+      : sanitizeBlock(entry.value),
+  } as BlockEntry
+}
+
+const collectReachableBlockIds = (
+  recordMap: ExtendedRecordMap,
+  rootBlockId: string
+) => {
   const reachable = new Set<string>()
   const queue = [rootBlockId]
 
-  while (queue.length > 0) {
-    const id = queue.shift()
-    if (!id || reachable.has(id)) continue
-
+  for (const id of queue) {
     const entry = recordMap.block?.[id]
-    if (!entry) continue
+    if (!entry || reachable.has(id)) continue
 
     reachable.add(id)
-
-    const value = getBlockValue(entry)
-    for (const childId of value?.content || []) {
-      queue.push(childId)
-    }
+    queue.push(...(getBlockValue(entry)?.content ?? []))
   }
 
   return reachable
@@ -59,26 +43,27 @@ const collectReachableBlockIds = (recordMap: ExtendedRecordMap, rootBlockId: str
 
 const hasReachableInlineCollection = (
   recordMap: ExtendedRecordMap,
-  reachableBlockIds: Set<string>,
+  reachableBlockIds: Set<string>
 ) =>
   Array.from(reachableBlockIds).some((id) => {
-    const value = getBlockValue(recordMap.block?.[id])
-    return value?.type === "collection_view" || value?.type === "collection_view_page"
+    const type = getBlockValue(recordMap.block?.[id])?.type
+    return type === "collection_view" || type === "collection_view_page"
   })
 
 export const pruneRecordMap = (
   recordMap: ExtendedRecordMap,
-  rootBlockId: string,
+  rootBlockId: string
 ): ExtendedRecordMap => {
   const reachableBlockIds = collectReachableBlockIds(recordMap, rootBlockId)
-  const block = Object.fromEntries(
-    Array.from(reachableBlockIds).map((id) => [
-      id,
-      sanitizeBlockEntry(recordMap.block[id]),
-    ]),
-  )
-
-  const pruned = { ...recordMap, block } as any
+  const pruned: Partial<ExtendedRecordMap> = {
+    ...recordMap,
+    block: Object.fromEntries(
+      Array.from(reachableBlockIds, (id) => [
+        id,
+        sanitizeBlockEntry(recordMap.block[id]),
+      ])
+    ),
+  }
 
   if (!hasReachableInlineCollection(recordMap, reachableBlockIds)) {
     // react-notion-x still reads collection schema for page properties on

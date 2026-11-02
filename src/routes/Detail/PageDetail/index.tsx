@@ -1,19 +1,16 @@
-import React from "react"
 import styled from "@emotion/styled"
+import { PostDetail } from "src/types"
 import NotionRenderer from "../components/NotionRenderer"
-import usePostQuery from "src/hooks/usePostQuery"
-type Props = {}
 
-const PageDetail: React.FC<Props> = () => {
-  const data = usePostQuery()
-
-  if (!data) return null
-  return (
-    <StyledWrapper>
-      <NotionRenderer pageId={data.id} recordMap={data.recordMap} />
-    </StyledWrapper>
-  )
+type Props = {
+  post: PostDetail
 }
+
+const PageDetail: React.FC<Props> = ({ post }) => (
+  <StyledWrapper>
+    <NotionRenderer pageId={post.id} recordMap={post.recordMap} />
+  </StyledWrapper>
+)
 
 export default PageDetail
 

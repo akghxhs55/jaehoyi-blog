@@ -1,8 +1,10 @@
 import { Block } from "notion-types"
 import { defaultMapImageUrl } from "notion-utils"
 
-const notionAttachmentImagePattern =
-  /^https:\/\/(?:www\.)?notion\.so\/image\/attachment%3a/i
+// Notion refuses these through next/image, so they need a signed URL. Files
+// uploaded long ago have an S3 address instead of an attachment id.
+const notionFileImagePattern =
+  /^https:\/\/(?:www\.)?notion\.so\/image\/(?:attachment%3a|https%3a%2f%2fprod-files-secure\.)/i
 
 type ThumbnailUrlOptions = {
   baseUrl?: string
@@ -14,7 +16,7 @@ export const getNotionThumbnailUrl = (
   blockId: string,
   { baseUrl = "", optimize = false }: ThumbnailUrlOptions = {}
 ) => {
-  if (!notionAttachmentImagePattern.test(url)) return url
+  if (!notionFileImagePattern.test(url)) return url
 
   try {
     const parsed = new URL(url)

@@ -1,20 +1,19 @@
 import styled from "@emotion/styled"
 import Link from "next/link"
 
-const NavBar: React.FC = () => {
-  const links = [{ id: 1, name: "About", to: "/about" }]
-  return (
-    <StyledWrapper className="">
-      <ul>
-        {links.map((link) => (
-          <li key={link.id}>
-            <Link href={link.to}>{link.name}</Link>
-          </li>
-        ))}
-      </ul>
-    </StyledWrapper>
-  )
-}
+const LINKS = [{ name: "About", to: "/about" }]
+
+const NavBar: React.FC = () => (
+  <StyledWrapper>
+    <ul>
+      {LINKS.map((link) => (
+        <li key={link.to}>
+          <Link href={link.to}>{link.name}</Link>
+        </li>
+      ))}
+    </ul>
+  </StyledWrapper>
+)
 
 export default NavBar
 

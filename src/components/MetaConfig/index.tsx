@@ -1,41 +1,47 @@
 import { CONFIG } from "site.config"
 import Head from "next/head"
+import { TPostType } from "src/types"
 
 export type MetaConfigProps = {
   title: string
   description: string
-  type: "Website" | "Post" | "Page" | string
+  type: "Website" | TPostType
   date?: string
   image?: string
   url: string
 }
 
+const isArticle = (type: MetaConfigProps["type"]) =>
+  type === "Post" || type === "Paper"
 
 const ensureAbsoluteUrl = (pathOrUrl?: string) => {
   if (!pathOrUrl) return undefined
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl
-  const base = CONFIG.link?.replace(/\/$/, "") || ""
   const path = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`
-  return `${base}${path}`
+  return `${CONFIG.link}${path}`
 }
 
+// JSON-LD sits in a script tag, where a "</script>" in a title would end it.
+const serializeJsonLd = (value: unknown) =>
+  JSON.stringify(value).replace(/</g, "\\u003c")
+
 const buildJsonLd = (props: MetaConfigProps) => {
-  const lang = CONFIG.lang || "ko-KR"
-  const siteUrl = (CONFIG.link || props.url).replace(/\/$/, "")
-  const publisherLogo = ensureAbsoluteUrl(CONFIG.profile.image)
-  const publisher: any = {
+  const lang = CONFIG.lang
+  const siteUrl = CONFIG.link
+  const publisher = {
     "@type": "Organization",
     name: CONFIG.profile.name,
     url: siteUrl,
-    ...(publisherLogo ? { logo: { "@type": "ImageObject", url: publisherLogo } } : {}),
+    logo: {
+      "@type": "ImageObject",
+      url: ensureAbsoluteUrl(CONFIG.profile.image),
+    },
   }
-
-  const typeLower = (props.type || "").toLowerCase()
 
   const websiteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: CONFIG.blog.title || CONFIG.profile.name,
+    name: CONFIG.blog.title,
     alternateName: CONFIG.blog.title !== CONFIG.profile.name ? CONFIG.profile.name : undefined,
     url: `${siteUrl}/`,
     inLanguage: lang,
@@ -48,7 +54,7 @@ const buildJsonLd = (props: MetaConfigProps) => {
   }
 
   // BlogPosting for Post/Paper
-  if (typeLower === "post" || typeLower === "paper") {
+  if (isArticle(props.type)) {
     const imageUrl = ensureAbsoluteUrl(props.image)
     const blogPosting = {
       "@context": "https://schema.org",
@@ -62,7 +68,7 @@ const buildJsonLd = (props: MetaConfigProps) => {
       publisher,
       datePublished: props.date,
       dateModified: props.date,
-      ...(imageUrl ? { image: [imageUrl] } : {}),
+      image: imageUrl ? [imageUrl] : undefined,
     }
 
     const breadcrumb = {
@@ -85,14 +91,14 @@ const buildJsonLd = (props: MetaConfigProps) => {
     description: props.description,
     url: props.url,
     inLanguage: lang,
-    isPartOf: { "@type": "WebSite", url: `${siteUrl}/`, name: CONFIG.blog.title || CONFIG.profile.name },
+    isPartOf: { "@type": "WebSite", url: `${siteUrl}/`, name: CONFIG.blog.title },
     datePublished: props.date,
     dateModified: props.date,
     publisher,
   }
 
   // If explicitly website
-  if (typeLower === "website") {
+  if (props.type === "Website") {
     return websiteSchema
   }
 
@@ -111,13 +117,13 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta name="description" content={props.description} />
       <link rel="canonical" href={props.url} />
       {/* og */}
-      <meta property="og:type" content={props.type} />
+      <meta property="og:type" content={isArticle(props.type) ? "article" : "website"} />
       <meta property="og:title" content={props.title} />
       <meta property="og:site_name" content={CONFIG.profile.name} />
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
-      <meta property="og:updated_time" content={props.date} />
-      {CONFIG.lang && <meta property="og:locale" content={CONFIG.lang} />}
+      {props.date && <meta property="og:updated_time" content={props.date} />}
+      <meta property="og:locale" content={CONFIG.lang.replace("-", "_")} />
       {imageUrl && <meta property="og:image" content={imageUrl} />}
       {/* twitter */}
       <meta name="twitter:title" content={props.title} />
@@ -125,14 +131,14 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta name="twitter:card" content="summary_large_image" />
       {imageUrl && <meta name="twitter:image" content={imageUrl} />}
       {/* post */}
-      {(props.type === "Post" || props.type === "Paper") && (
+      {isArticle(props.type) && (
         <>
           <meta property="article:published_time" content={props.date} />
           <meta property="article:author" content={CONFIG.profile.name} />
         </>
       )}
       {/* JSON-LD */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
     </Head>
   )
 }

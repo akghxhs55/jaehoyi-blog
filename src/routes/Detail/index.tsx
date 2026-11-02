@@ -1,27 +1,21 @@
-import useMermaidEffect from "./hooks/useMermaidEffect"
-import PostDetail from "./PostDetail"
-import PageDetail from "./PageDetail"
 import styled from "@emotion/styled"
-import usePostQuery from "src/hooks/usePostQuery"
+import { PostDetail as PostDetailData } from "src/types"
+import useMermaidEffect from "./hooks/useMermaidEffect"
+import PageDetail from "./PageDetail"
+import PostDetail from "./PostDetail"
 
-type Props = {}
+type Props = {
+  post: PostDetailData
+}
 
-const Detail: React.FC<Props> = () => {
-  const data = usePostQuery()
-  useMermaidEffect()
+const Detail: React.FC<Props> = ({ post }) => {
+  useMermaidEffect(post.id)
 
-  // Always render a stable wrapper to avoid SSR/CSR tree mismatch
-  const type = data?.type?.[0] ?? "Post"
+  const type = post.type[0]
 
   return (
     <StyledWrapper data-type={type}>
-      {!data ? (
-        <Skeleton />
-      ) : type === "Page" ? (
-        <PageDetail />
-      ) : (
-        <PostDetail />
-      )}
+      {type === "Page" ? <PageDetail post={post} /> : <PostDetail post={post} />}
     </StyledWrapper>
   )
 }
@@ -40,14 +34,3 @@ const StyledWrapper = styled.div`
     background-color: ${({ theme }) => theme.colors.gray5};
   }
 `
-
-const Skeleton = () => {
-  return (
-    <div style={{ display: "grid", gap: "12px" }}>
-      <div style={{ height: 28, width: "60%", background: "#e1e1e1", borderRadius: 4 }} />
-      <div style={{ height: 18, width: "80%", background: "#eaeaea", borderRadius: 4 }} />
-      <div style={{ height: 18, width: "70%", background: "#ececec", borderRadius: 4 }} />
-      <div style={{ height: 200, width: "100%", background: "#f3f3f3", borderRadius: 8 }} />
-    </div>
-  )
-}

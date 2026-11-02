@@ -1,13 +1,11 @@
 import { ExtendedRecordMap } from "notion-types"
+import { getBlockValue } from "notion-utils"
 
 type ExcerptOptions = {
   maxLength?: number
 }
 
 const DEFAULT_MAX_LENGTH = 155
-
-const getBlockValue = (entry: unknown) =>
-  (entry as any)?.value?.value || (entry as any)?.value
 
 const getRichTextPlainText = (richText: unknown) => {
   if (!Array.isArray(richText)) return ""
@@ -32,16 +30,14 @@ const truncate = (text: string, maxLength: number) => {
 export const getRecordMapExcerpt = (
   recordMap: ExtendedRecordMap,
   rootBlockId: string,
-  options: ExcerptOptions = {},
+  { maxLength = DEFAULT_MAX_LENGTH }: ExcerptOptions = {}
 ) => {
-  const maxLength = options.maxLength || DEFAULT_MAX_LENGTH
   const root = getBlockValue(recordMap.block?.[rootBlockId])
-  const queue = [...(root?.content || [])]
+  const queue = [...(root?.content ?? [])]
   const visited = new Set<string>()
 
-  while (queue.length > 0) {
-    const id = queue.shift()
-    if (!id || visited.has(id)) continue
+  for (const id of queue) {
+    if (visited.has(id)) continue
     visited.add(id)
 
     const block = getBlockValue(recordMap.block?.[id])
@@ -50,9 +46,7 @@ export const getRecordMapExcerpt = (
     const text = getRichTextPlainText(block.properties?.title)
     if (text) return truncate(text, maxLength)
 
-    for (const childId of block.content || []) {
-      queue.push(childId)
-    }
+    queue.push(...(block.content ?? []))
   }
 
   return ""

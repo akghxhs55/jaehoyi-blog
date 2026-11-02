@@ -1,15 +1,15 @@
-import Link from "next/link"
-import { CONFIG } from "site.config"
-import { formatDate } from "src/libs/utils"
-import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
-import Tag from "../../../components/Tag"
-import { TPost } from "../../../types"
-import Image from "next/image"
-import Category from "../../../components/Category"
 import styled from "@emotion/styled"
-import { useQuery } from "@tanstack/react-query"
-
+import Image from "next/image"
+import Link from "next/link"
 import { AiOutlineHeart } from "react-icons/ai"
+import { CONFIG } from "site.config"
+import Category from "src/components/Category"
+import Tag from "src/components/Tag"
+import { formatDate } from "src/libs/utils"
+import { getPostDate } from "src/libs/utils/notion/postDate"
+import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
+import { surfaceColor } from "src/styles"
+import { TPost } from "src/types"
 
 type Props = {
   data: TPost
@@ -18,27 +18,11 @@ type Props = {
 }
 
 const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
-  const category = (data.category && data.category?.[0]) || undefined
+  const category = data.category?.[0]
   const thumbnailUrl = data.thumbnail
     ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
-  // Fallback: if likeCount not provided, fetch per-card
-  const { data: likeData } = useQuery<{ likes: number; liked: boolean }>({
-    queryKey: ["likes", data.slug],
-    enabled: typeof window !== "undefined" && typeof likeCount !== "number",
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    refetchOnWindowFocus: false,
-    retry: 0,
-    queryFn: async () => {
-      const res = await fetch(`/api/likes?slug=${data.slug}&lite=1`, { cache: "no-store" })
-      if (!res.ok) throw new Error("Failed to fetch likes")
-      const json = await res.json()
-      return { likes: json.likes as number, liked: false }
-    },
-  })
-
-  const effectiveLikeCount = typeof likeCount === "number" ? likeCount : likeData?.likes
 
   return (
     <StyledWrapper href={`/${data.slug}`}>
@@ -57,7 +41,7 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
               sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
               quality={70}
               css={{ objectFit: "cover" }}
-              priority={!!priority}
+              priority={priority}
             />
           </div>
         )}
@@ -67,23 +51,17 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
           </header>
           <div className="date">
             <div className="content">
-              {formatDate(
-                data?.date?.start_date || data.createdTime,
-                CONFIG.lang
-              )}
+              {formatDate(getPostDate(data), CONFIG.lang)}
             </div>
-            {typeof effectiveLikeCount === "number" && (
+            {typeof likeCount === "number" && (
               <div className="likes" aria-label="likes">
                 <AiOutlineHeart size={14} />
-                <span>{effectiveLikeCount}</span>
+                <span>{likeCount}</span>
               </div>
             )}
           </div>
           <div className="tags">
-            {data.tags &&
-              data.tags.map((tag: string, idx: number) => (
-                <Tag key={idx}>{tag}</Tag>
-              ))}
+            {data.tags?.map((tag) => <Tag key={tag}>{tag}</Tag>)}
           </div>
         </div>
       </article>
@@ -99,8 +77,7 @@ const StyledWrapper = styled(Link)`
     position: relative;
     margin-bottom: 1.5rem;
     border-radius: 1rem;
-    background-color: ${({ theme }) =>
-      theme.scheme === "light" ? "white" : theme.colors.gray4};
+    background-color: ${surfaceColor};
     transition-property: box-shadow;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 300ms;

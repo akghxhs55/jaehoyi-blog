@@ -25,7 +25,7 @@ mockModule("notion-client", {
 })
 
 const loadGetPageProperties = async () =>
-  (await import("../libs/utils/notion/getPageProperties")).default
+  (await import("../apis/notion-client/getPageProperties")).default
 const loadGetAllPageIds = async () =>
   (await import("../libs/utils/notion/getAllPageIds")).default
 
@@ -87,9 +87,9 @@ for (const shape of BLOCK_SHAPES) {
         thumb: [["cover.png", [["a", "attachment:abc:cover.png"]]]],
       })
 
-      assert.match(post.thumbnail, /^https:\/\/www\.notion\.so\/image\//)
-      assert.match(post.thumbnail, /table=block/)
-      assert.match(post.thumbnail, /id=page-1/)
+      assert.match(post.thumbnail ?? "", /^https:\/\/www\.notion\.so\/image\//)
+      assert.match(post.thumbnail ?? "", /table=block/)
+      assert.match(post.thumbnail ?? "", /id=page-1/)
     })
 
     test("ignores a malformed file property", async () => {
@@ -100,7 +100,7 @@ for (const shape of BLOCK_SHAPES) {
 
     test("loads people through the Notion user API", async () => {
       notion.getUsers = async (userId) => {
-        assert.deepEqual(userId, ["u", "user-1"])
+        assert.deepEqual(userId, ["user-1"])
         return {
           recordMapWithRoles: {
             notion_user: {
@@ -126,6 +126,16 @@ for (const shape of BLOCK_SHAPES) {
           name: "Jaeho",
           profile_photo: "https://example.com/me.png",
         },
+      ])
+    })
+
+    test("does not invent a name for an unknown person", async () => {
+      const post = await getProperties({
+        author: [["‣", [["u", "user-1"]]]],
+      })
+
+      assert.deepEqual(post.author, [
+        { id: "user-1", name: "", profile_photo: null },
       ])
     })
 
