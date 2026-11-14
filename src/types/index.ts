@@ -19,6 +19,8 @@ export type TPost = {
   title: string
   status: TPostStatus[]
   createdTime: string
+  /** ISO time of the last Notion edit. Missing from posts cached before it existed. */
+  lastEditedTime?: string
   fullWidth: boolean
   thumbnail?: string
   excerpt?: string

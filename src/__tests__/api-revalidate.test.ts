@@ -88,8 +88,10 @@ describe("full revalidation", () => {
         `/${encodeURIComponent("한글 글")}`,
         "/category/Tech",
         "/category/Tech/page/1",
+        "/feed.xml",
         "/page/1",
         "/public",
+        "/sitemap.xml",
         `/tag/${dev}`,
         `/tag/${dev}/page/1`,
       ].sort()
@@ -97,11 +99,10 @@ describe("full revalidation", () => {
     assert.deepEqual(res.body, { revalidated: true })
   })
 
-  test("does not expose private posts or the static sitemap", async () => {
+  test("does not expose private posts", async () => {
     const res = await call({ secret })
 
     assert.equal(res.revalidated.includes("/draft"), false)
-    assert.equal(res.revalidated.includes("/sitemap.xml"), false)
   })
 
   test("clears the cached content of every public document", async () => {
@@ -132,7 +133,10 @@ describe("full revalidation", () => {
 
     const res = await call({ secret })
 
-    assert.deepEqual([...res.revalidated].sort(), ["/", "/page/1"])
+    assert.deepEqual(
+      [...res.revalidated].sort(),
+      ["/", "/feed.xml", "/page/1", "/sitemap.xml"]
+    )
   })
 
   test("limits concurrent regenerations", async () => {

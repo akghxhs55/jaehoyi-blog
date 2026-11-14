@@ -3,4 +3,4 @@ export {
   getTopSelectItems,
 } from "./getAllSelectItemsFromPosts"
 export { detailPostFilter, filterPosts } from "./filterPosts"
-export { getPostDate, toIsoDate } from "./postDate"
+export { getPostDate, getPostModifiedDate, toIsoDate } from "./postDate"

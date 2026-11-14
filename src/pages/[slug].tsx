@@ -10,6 +10,7 @@ import {
   detailPostFilter,
   filterPosts,
   getPostDate,
+  getPostModifiedDate,
   toIsoDate,
 } from "src/libs/utils/notion"
 import { getRecordMapExcerpt } from "src/libs/utils/notion/getRecordMapExcerpt"
@@ -76,6 +77,7 @@ const DetailPage = () => {
       <MetaConfig
         title={post.title}
         date={toIsoDate(getPostDate(post))}
+        modifiedDate={toIsoDate(getPostModifiedDate(post))}
         image={getShareImage(post)}
         description={post.summary || post.excerpt || CONFIG.blog.description}
         type={post.type[0]}

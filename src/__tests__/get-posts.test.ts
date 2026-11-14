@@ -70,6 +70,26 @@ for (const shape of BLOCK_SHAPES) {
       )
     })
 
+    test("reads the last edit time when Notion provides one", async () => {
+      const { getPosts } = await loadPosts()
+      serveNotionPage(
+        makeCollectionPage(
+          [
+            makePostBlock("edited", {}, { last_edited_time: Date.UTC(2026, 6, 1) }),
+            makePostBlock("untouched"),
+          ],
+          shape
+        )
+      )
+
+      const posts = await getPosts()
+      const byId = Object.fromEntries(posts.map((post) => [post.id, post]))
+
+      assert.equal(byId.edited.lastEditedTime, "2026-07-01T00:00:00.000Z")
+      // Page props cannot hold undefined, so the key must be absent.
+      assert.equal("lastEditedTime" in byId.untouched, false)
+    })
+
     test("sorts by date and falls back to the created time", async () => {
       const { getPosts } = await loadPosts()
       const date = (start_date: string) => [

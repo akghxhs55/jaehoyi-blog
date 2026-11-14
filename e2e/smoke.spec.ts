@@ -189,6 +189,16 @@ test.describe("routing", () => {
     expect(headers["x-content-type-options"]).toBe("nosniff")
   })
 
+  test("serves the sitemap and the RSS feed", async ({ request }) => {
+    const sitemap = await request.get("/sitemap.xml")
+    expect(sitemap.headers()["content-type"]).toContain("application/xml")
+    expect(await sitemap.text()).toContain(`/${DETAIL_SLUG}</loc>`)
+
+    const feed = await request.get("/feed.xml")
+    expect(feed.headers()["content-type"]).toContain("application/rss+xml")
+    expect(await feed.text()).toContain("Building this blog")
+  })
+
   test("refuses revalidation without a token", async ({ request }) => {
     expect((await request.get("/api/revalidate")).status()).toBe(401)
   })

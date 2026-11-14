@@ -1,8 +1,12 @@
 import RSS from "rss"
-import { getPostDate, getTopSelectItems } from "src/libs/utils/notion"
+import { CONFIG } from "site.config"
+import {
+  getPostDate,
+  getPostModifiedDate,
+  getTopSelectItems,
+} from "src/libs/utils/notion"
 import { getTotalPages } from "src/libs/utils/pagination"
 import { TPosts } from "src/types"
-import { CONFIG } from "../site.config.js"
 
 function escapeXml(value: string) {
   return value
@@ -15,37 +19,47 @@ function escapeXml(value: string) {
 
 type SitemapUrl = {
   loc: string
-  lastmod: string
-  priority: string
+  lastmod?: string
 }
 
-const toLastmod = (date: string | number) => new Date(date).toISOString()
+/** When the newest change to any of the posts happened, if there are posts. */
+const getLatestModified = (posts: TPosts) => {
+  if (posts.length === 0) return undefined
+
+  const latest = Math.max(
+    ...posts.map((post) => new Date(getPostModifiedDate(post)).getTime())
+  )
+  return new Date(latest).toISOString()
+}
+
+const getTermUrls = (
+  kind: "tag" | "category",
+  key: "tags" | "category",
+  posts: TPosts
+): SitemapUrl[] =>
+  getTopSelectItems(key, posts).map((term) => ({
+    loc: `${CONFIG.link}/${kind}/${encodeURIComponent(term)}`,
+    lastmod: getLatestModified(
+      posts.filter((post) => post[key]?.includes(term))
+    ),
+  }))
 
 export function createSitemapXml(posts: TPosts) {
-  const lastmod = toLastmod(posts[0] ? getPostDate(posts[0]) : Date.now())
+  const lastmod = getLatestModified(posts)
   const listPages = Math.min(5, getTotalPages(posts.length))
 
   const urls: SitemapUrl[] = [
-    { loc: CONFIG.link, lastmod, priority: "1.0" },
-    ...Array.from({ length: listPages }, (_, index) => ({
-      loc: `${CONFIG.link}/page/${index + 1}`,
+    { loc: CONFIG.link, lastmod },
+    // The first list page is the home page, which is its canonical URL.
+    ...Array.from({ length: Math.max(0, listPages - 1) }, (_, index) => ({
+      loc: `${CONFIG.link}/page/${index + 2}`,
       lastmod,
-      priority: "0.6",
     })),
-    ...getTopSelectItems("tags", posts).map((tag) => ({
-      loc: `${CONFIG.link}/tag/${encodeURIComponent(tag)}`,
-      lastmod,
-      priority: "0.5",
-    })),
-    ...getTopSelectItems("category", posts).map((category) => ({
-      loc: `${CONFIG.link}/category/${encodeURIComponent(category)}`,
-      lastmod,
-      priority: "0.5",
-    })),
+    ...getTermUrls("tag", "tags", posts),
+    ...getTermUrls("category", "category", posts),
     ...posts.map((post) => ({
       loc: encodeURI(`${CONFIG.link}/${post.slug}`),
-      lastmod: toLastmod(getPostDate(post)),
-      priority: "0.7",
+      lastmod: new Date(getPostModifiedDate(post)).toISOString(),
     })),
   ]
 
@@ -57,9 +71,9 @@ export function createSitemapXml(posts: TPosts) {
         (url) =>
           `\n  <url>` +
           `\n    <loc>${escapeXml(url.loc)}</loc>` +
-          `\n    <lastmod>${escapeXml(url.lastmod)}</lastmod>` +
-          `\n    <changefreq>daily</changefreq>` +
-          `\n    <priority>${url.priority}</priority>` +
+          (url.lastmod
+            ? `\n    <lastmod>${escapeXml(url.lastmod)}</lastmod>`
+            : "") +
           `\n  </url>`
       )
       .join("") +
@@ -74,7 +88,7 @@ export function createRssXml(posts: TPosts) {
     site_url: CONFIG.link,
     feed_url: `${CONFIG.link}/feed.xml`,
     language: CONFIG.lang,
-    pubDate: new Date(),
+    pubDate: new Date(getLatestModified(posts) ?? Date.now()),
   })
 
   for (const post of posts) {

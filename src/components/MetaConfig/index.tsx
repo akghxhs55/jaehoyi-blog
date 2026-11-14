@@ -7,6 +7,8 @@ export type MetaConfigProps = {
   description: string
   type: "Website" | TPostType
   date?: string
+  /** Defaults to `date`. */
+  modifiedDate?: string
   image?: string
   url: string
 }
@@ -67,7 +69,7 @@ const buildJsonLd = (props: MetaConfigProps) => {
       author: { "@type": "Person", name: CONFIG.profile.name },
       publisher,
       datePublished: props.date,
-      dateModified: props.date,
+      dateModified: props.modifiedDate ?? props.date,
       image: imageUrl ? [imageUrl] : undefined,
     }
 
@@ -93,7 +95,7 @@ const buildJsonLd = (props: MetaConfigProps) => {
     inLanguage: lang,
     isPartOf: { "@type": "WebSite", url: `${siteUrl}/`, name: CONFIG.blog.title },
     datePublished: props.date,
-    dateModified: props.date,
+    dateModified: props.modifiedDate ?? props.date,
     publisher,
   }
 
@@ -109,6 +111,7 @@ const buildJsonLd = (props: MetaConfigProps) => {
 const MetaConfig: React.FC<MetaConfigProps> = (props) => {
   const jsonLd = buildJsonLd(props)
   const imageUrl = ensureAbsoluteUrl(props.image)
+  const modifiedDate = props.modifiedDate ?? props.date
   return (
     <Head>
       <title>{props.title}</title>
@@ -122,7 +125,7 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta property="og:site_name" content={CONFIG.profile.name} />
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
-      {props.date && <meta property="og:updated_time" content={props.date} />}
+      {modifiedDate && <meta property="og:updated_time" content={modifiedDate} />}
       <meta property="og:locale" content={CONFIG.lang.replace("-", "_")} />
       {imageUrl && <meta property="og:image" content={imageUrl} />}
       {/* twitter */}
@@ -134,6 +137,7 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       {isArticle(props.type) && (
         <>
           <meta property="article:published_time" content={props.date} />
+          <meta property="article:modified_time" content={modifiedDate} />
           <meta property="article:author" content={CONFIG.profile.name} />
         </>
       )}

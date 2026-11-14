@@ -77,10 +77,15 @@ async function getPostsFromNotion(): Promise<TPosts> {
   for (const id of getAllPageIds(response)) {
     const properties = await getPageProperties(id, block, schema ?? {}, users)
     const blockValue = getBlockValue(block[id])
+    const lastEditedTime = blockValue?.last_edited_time
 
     posts.push({
       ...properties,
       createdTime: new Date(blockValue?.created_time ?? NaN).toString(),
+      // Left out when unknown: page props cannot hold undefined.
+      ...(lastEditedTime && {
+        lastEditedTime: new Date(lastEditedTime).toISOString(),
+      }),
       fullWidth: blockValue?.format?.page_full_width ?? false,
     })
   }

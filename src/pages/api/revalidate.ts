@@ -46,6 +46,8 @@ const getAllPaths = (visiblePosts: TPosts, detailPosts: TPosts) => [
       getAllSelectItemsFromPosts("category", visiblePosts)
     ),
     ...detailPosts.map((post) => `/${encodeURIComponent(post.slug)}`),
+    "/sitemap.xml",
+    "/feed.xml",
   ]),
 ]
 

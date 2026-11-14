@@ -2,22 +2,38 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 
 import { CONFIG } from "site.config"
-import { createRssXml, createSitemapXml } from "../../scripts/feeds"
+import { createRssXml, createSitemapXml } from "../libs/feeds"
 import { makePost } from "./helpers/posts"
 
 const locs = (xml: string) =>
   Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1])
 
+const lastmods = (xml: string) =>
+  Object.fromEntries(
+    Array.from(
+      xml.matchAll(/<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>/g),
+      (match) => [match[1], match[2]]
+    )
+  )
+
 describe("createSitemapXml", () => {
-  test("lists the home page, list pages and posts", () => {
+  test("lists the home page and posts", () => {
     const xml = createSitemapXml([makePost({ slug: "hello" })])
 
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'))
-    assert.deepEqual(locs(xml), [
-      CONFIG.link,
-      `${CONFIG.link}/page/1`,
-      `${CONFIG.link}/hello`,
-    ])
+    assert.deepEqual(locs(xml), [CONFIG.link, `${CONFIG.link}/hello`])
+  })
+
+  test("leaves out the first list page, whose canonical URL is the home page", () => {
+    const posts = Array.from({ length: CONFIG.postsPerPage * 2 }, () =>
+      makePost()
+    )
+
+    const pages = locs(createSitemapXml(posts)).filter((loc) =>
+      loc.includes("/page/")
+    )
+
+    assert.deepEqual(pages, [`${CONFIG.link}/page/2`])
   })
 
   test("encodes tags, categories and non-ASCII slugs", () => {
@@ -25,11 +41,17 @@ describe("createSitemapXml", () => {
       makePost({ slug: "한글", tags: ["🏗️ Dev"], category: ["일상"] }),
     ])
 
-    assert.deepEqual(locs(xml).slice(2), [
+    assert.deepEqual(locs(xml).slice(1), [
       `${CONFIG.link}/tag/${encodeURIComponent("🏗️ Dev")}`,
       `${CONFIG.link}/category/${encodeURIComponent("일상")}`,
       `${CONFIG.link}/${encodeURI("한글")}`,
     ])
+  })
+
+  test("leaves out hints that search engines ignore", () => {
+    const xml = createSitemapXml([makePost()])
+
+    assert.doesNotMatch(xml, /<changefreq>|<priority>/)
   })
 
   test("escapes XML special characters", () => {
@@ -46,6 +68,37 @@ describe("createSitemapXml", () => {
     assert.match(xml, /<lastmod>2026-05-06T00:00:00\.000Z<\/lastmod>/)
   })
 
+  test("prefers the last edit of a post as its lastmod", () => {
+    const xml = createSitemapXml([
+      makePost({
+        slug: "edited",
+        date: { start_date: "2026-05-06" },
+        lastEditedTime: "2026-07-01T12:00:00.000Z",
+      }),
+    ])
+
+    assert.equal(
+      lastmods(xml)[`${CONFIG.link}/edited`],
+      "2026-07-01T12:00:00.000Z"
+    )
+  })
+
+  test("dates list pages by the newest change among their posts", () => {
+    const xml = createSitemapXml([
+      makePost({ tags: ["a"], date: { start_date: "2026-05-06" } }),
+      makePost({
+        tags: ["b"],
+        date: { start_date: "2026-01-01" },
+        lastEditedTime: "2026-07-01T12:00:00.000Z",
+      }),
+    ])
+    const dates = lastmods(xml)
+
+    assert.equal(dates[CONFIG.link], "2026-07-01T12:00:00.000Z")
+    assert.equal(dates[`${CONFIG.link}/tag/a`], "2026-05-06T00:00:00.000Z")
+    assert.equal(dates[`${CONFIG.link}/tag/b`], "2026-07-01T12:00:00.000Z")
+  })
+
   test("caps list pages at five", () => {
     const posts = Array.from({ length: CONFIG.postsPerPage * 7 }, () =>
       makePost()
@@ -55,7 +108,10 @@ describe("createSitemapXml", () => {
       loc.includes("/page/")
     )
 
-    assert.equal(pages.length, 5)
+    assert.deepEqual(
+      pages,
+      [2, 3, 4, 5].map((page) => `${CONFIG.link}/page/${page}`)
+    )
   })
 
   test("orders tags by usage and keeps fifty at most", () => {
@@ -76,11 +132,22 @@ describe("createSitemapXml", () => {
   })
 
   test("is valid for an empty blog", () => {
-    assert.deepEqual(locs(createSitemapXml([])), [
-      CONFIG.link,
-      `${CONFIG.link}/page/1`,
-    ])
+    const xml = createSitemapXml([])
+
+    assert.deepEqual(locs(xml), [CONFIG.link])
+    assert.doesNotMatch(xml, /<lastmod>/)
   })
+})
+
+describe("feed routes", () => {
+  for (const route of ["sitemap.xml", "feed.xml"]) {
+    test(`${route} is regenerated as often as the pages`, async () => {
+      const { dynamic, revalidate } = await import(`../app/${route}/route`)
+
+      assert.equal(dynamic, "force-static")
+      assert.equal(revalidate, CONFIG.revalidateTime)
+    })
+  }
 })
 
 describe("createRssXml", () => {
