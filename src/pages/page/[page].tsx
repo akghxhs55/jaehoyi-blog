@@ -11,7 +11,12 @@ type Props = FeedPageProps & {
 const PaginatedPage: NextPage<Props> = ({ posts, currentPage, allTags }) => (
   <>
     <MetaConfig
-      title={CONFIG.blog.title}
+      title={
+        // The first page is the home page, which is its canonical URL.
+        currentPage === 1
+          ? CONFIG.blog.title
+          : `글 목록 ${currentPage}페이지 | ${CONFIG.blog.title}`
+      }
       description={CONFIG.blog.description}
       type="Website"
       url={currentPage === 1 ? CONFIG.link : `${CONFIG.link}/page/${currentPage}`}

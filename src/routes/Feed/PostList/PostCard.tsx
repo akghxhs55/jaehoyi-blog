@@ -6,7 +6,7 @@ import { CONFIG } from "site.config"
 import Category from "src/components/Category"
 import Tag from "src/components/Tag"
 import { formatDate } from "src/libs/utils"
-import { getPostDate } from "src/libs/utils/notion/postDate"
+import { getPostDate, toIsoDate } from "src/libs/utils/notion/postDate"
 import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import { surfaceColor } from "src/styles"
 import { TPost } from "src/types"
@@ -50,9 +50,9 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
             <h2>{data.title}</h2>
           </header>
           <div className="date">
-            <div className="content">
+            <time className="content" dateTime={toIsoDate(getPostDate(data))}>
               {formatDate(getPostDate(data), CONFIG.lang)}
-            </div>
+            </time>
             {typeof likeCount === "number" && (
               <div className="likes" aria-label="likes">
                 <AiOutlineHeart size={14} />

@@ -3,7 +3,7 @@ import Image from "next/image"
 import { CONFIG } from "site.config"
 import Tag from "src/components/Tag"
 import { formatDate } from "src/libs/utils"
-import { getPostDate } from "src/libs/utils/notion/postDate"
+import { getPostDate, toIsoDate } from "src/libs/utils/notion/postDate"
 import { TPost } from "src/types"
 
 type Props = {
@@ -17,7 +17,7 @@ const PostHeader: React.FC<Props> = ({ data }) => {
     <StyledWrapper>
       <h1 className="title">{data.title}</h1>
       {data.type[0] !== "Paper" && (
-        <nav>
+        <div className="meta">
           <div className="top">
             {author?.name && (
               <>
@@ -35,9 +35,9 @@ const PostHeader: React.FC<Props> = ({ data }) => {
                 <div className="hr"></div>
               </>
             )}
-            <div className="date">
+            <time className="date" dateTime={toIsoDate(getPostDate(data))}>
               {formatDate(getPostDate(data), CONFIG.lang)}
-            </div>
+            </time>
           </div>
           <div className="mid">
             {data.tags && (
@@ -48,7 +48,7 @@ const PostHeader: React.FC<Props> = ({ data }) => {
               </div>
             )}
           </div>
-        </nav>
+        </div>
       )}
     </StyledWrapper>
   )
@@ -56,13 +56,13 @@ const PostHeader: React.FC<Props> = ({ data }) => {
 
 export default PostHeader
 
-const StyledWrapper = styled.div`
+const StyledWrapper = styled.header`
   .title {
     font-size: 1.875rem;
     line-height: 2.25rem;
     font-weight: 700;
   }
-  nav {
+  .meta {
     margin-top: 1.5rem;
     color: ${({ theme }) => theme.colors.subtext1};
     > .top {

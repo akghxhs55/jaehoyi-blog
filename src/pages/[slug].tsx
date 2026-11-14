@@ -76,11 +76,15 @@ const DetailPage = () => {
     <>
       <MetaConfig
         title={post.title}
+        documentTitle={`${post.title} | ${CONFIG.blog.title}`}
         date={toIsoDate(getPostDate(post))}
         modifiedDate={toIsoDate(getPostModifiedDate(post))}
         image={getShareImage(post)}
         description={post.summary || post.excerpt || CONFIG.blog.description}
         type={post.type[0]}
+        tags={post.tags}
+        // Category pages only list posts shown in the feed.
+        category={post.status[0] === "Public" ? post.category?.[0] : undefined}
         url={`${CONFIG.link}/${post.slug}`}
       />
       <Detail post={post} />

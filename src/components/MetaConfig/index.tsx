@@ -4,13 +4,19 @@ import { TPostType } from "src/types"
 
 export type MetaConfigProps = {
   title: string
+  /** The browser and search result title. Defaults to `title`. */
+  documentTitle?: string
   description: string
   type: "Website" | TPostType
   date?: string
   /** Defaults to `date`. */
   modifiedDate?: string
+  /** Defaults to a generated image of the title. */
   image?: string
   url: string
+  tags?: string[]
+  /** Must have a category page: it is linked from the breadcrumb. */
+  category?: string
 }
 
 const isArticle = (type: MetaConfigProps["type"]) =>
@@ -23,21 +29,38 @@ const ensureAbsoluteUrl = (pathOrUrl?: string) => {
   return `${CONFIG.link}${path}`
 }
 
+// Social cards need a raster image, which the profile image may not be.
+const getShareImageUrl = ({ image, title }: MetaConfigProps) => {
+  if (image) return ensureAbsoluteUrl(image)
+  if (!CONFIG.ogImageGenerateURL) return undefined
+  return `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(title)}.png`
+}
+
+const siteUrl = `${CONFIG.link}/`
+
+const getProfileUrls = () => {
+  const { github, linkedin, instagram } = CONFIG.profile
+
+  return [
+    github && `https://github.com/${github}`,
+    linkedin && `https://www.linkedin.com/in/${linkedin}`,
+    instagram && `https://www.instagram.com/${instagram}`,
+  ].filter(Boolean)
+}
+
 // JSON-LD sits in a script tag, where a "</script>" in a title would end it.
 const serializeJsonLd = (value: unknown) =>
   JSON.stringify(value).replace(/</g, "\\u003c")
 
-const buildJsonLd = (props: MetaConfigProps) => {
+export const buildJsonLd = (props: MetaConfigProps) => {
   const lang = CONFIG.lang
-  const siteUrl = CONFIG.link
-  const publisher = {
-    "@type": "Organization",
+  // A personal blog: the person is both the author and the publisher.
+  const person = {
+    "@type": "Person",
     name: CONFIG.profile.name,
     url: siteUrl,
-    logo: {
-      "@type": "ImageObject",
-      url: ensureAbsoluteUrl(CONFIG.profile.image),
-    },
+    image: ensureAbsoluteUrl(CONFIG.profile.image),
+    sameAs: getProfileUrls(),
   }
 
   const websiteSchema = {
@@ -45,19 +68,19 @@ const buildJsonLd = (props: MetaConfigProps) => {
     "@type": "WebSite",
     name: CONFIG.blog.title,
     alternateName: CONFIG.blog.title !== CONFIG.profile.name ? CONFIG.profile.name : undefined,
-    url: `${siteUrl}/`,
+    url: siteUrl,
     inLanguage: lang,
     potentialAction: {
       "@type": "SearchAction",
-      target: `${siteUrl}/?q={search_term_string}`,
+      target: `${siteUrl}?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
-    publisher,
+    publisher: person,
   }
 
   // BlogPosting for Post/Paper
   if (isArticle(props.type)) {
-    const imageUrl = ensureAbsoluteUrl(props.image)
+    const imageUrl = getShareImageUrl(props)
     const blogPosting = {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
@@ -66,20 +89,35 @@ const buildJsonLd = (props: MetaConfigProps) => {
       url: props.url,
       mainEntityOfPage: props.url,
       inLanguage: lang,
-      author: { "@type": "Person", name: CONFIG.profile.name },
-      publisher,
+      author: person,
+      publisher: person,
       datePublished: props.date,
       dateModified: props.modifiedDate ?? props.date,
       image: imageUrl ? [imageUrl] : undefined,
+      articleSection: props.category,
+      keywords: props.tags?.length ? props.tags.join(", ") : undefined,
     }
 
+    const trail = [
+      { name: "Home", item: siteUrl },
+      ...(props.category
+        ? [
+            {
+              name: props.category,
+              item: `${CONFIG.link}/category/${encodeURIComponent(props.category)}`,
+            },
+          ]
+        : []),
+      { name: props.title, item: props.url },
+    ]
     const breadcrumb = {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
-        { "@type": "ListItem", position: 2, name: props.title, item: props.url },
-      ],
+      itemListElement: trail.map((entry, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        ...entry,
+      })),
     }
 
     return [websiteSchema, blogPosting, breadcrumb]
@@ -93,10 +131,10 @@ const buildJsonLd = (props: MetaConfigProps) => {
     description: props.description,
     url: props.url,
     inLanguage: lang,
-    isPartOf: { "@type": "WebSite", url: `${siteUrl}/`, name: CONFIG.blog.title },
+    isPartOf: { "@type": "WebSite", url: siteUrl, name: CONFIG.blog.title },
     datePublished: props.date,
     dateModified: props.modifiedDate ?? props.date,
-    publisher,
+    publisher: person,
   }
 
   // If explicitly website
@@ -110,11 +148,11 @@ const buildJsonLd = (props: MetaConfigProps) => {
 
 const MetaConfig: React.FC<MetaConfigProps> = (props) => {
   const jsonLd = buildJsonLd(props)
-  const imageUrl = ensureAbsoluteUrl(props.image)
+  const imageUrl = getShareImageUrl(props)
   const modifiedDate = props.modifiedDate ?? props.date
   return (
     <Head>
-      <title>{props.title}</title>
+      <title>{props.documentTitle ?? props.title}</title>
       <meta name="robots" content="follow, index" />
       <meta charSet="UTF-8" />
       <meta name="description" content={props.description} />
@@ -125,20 +163,25 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta property="og:site_name" content={CONFIG.profile.name} />
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
-      {modifiedDate && <meta property="og:updated_time" content={modifiedDate} />}
       <meta property="og:locale" content={CONFIG.lang.replace("-", "_")} />
       {imageUrl && <meta property="og:image" content={imageUrl} />}
       {/* twitter */}
       <meta name="twitter:title" content={props.title} />
       <meta name="twitter:description" content={props.description} />
-      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
       {imageUrl && <meta name="twitter:image" content={imageUrl} />}
       {/* post */}
       {isArticle(props.type) && (
         <>
           <meta property="article:published_time" content={props.date} />
           <meta property="article:modified_time" content={modifiedDate} />
-          <meta property="article:author" content={CONFIG.profile.name} />
+          <meta property="article:author" content={siteUrl} />
+          {props.category && (
+            <meta property="article:section" content={props.category} />
+          )}
+          {props.tags?.map((tag) => (
+            <meta property="article:tag" content={tag} key={`article:tag:${tag}`} />
+          ))}
         </>
       )}
       {/* JSON-LD */}

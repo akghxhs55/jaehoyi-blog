@@ -2,6 +2,7 @@ import styled from "@emotion/styled"
 import Head from "next/head"
 import { useRouter } from "next/router"
 import { useState } from "react"
+import { CONFIG } from "site.config"
 import Pagination from "src/components/Pagination"
 import { DEFAULT_CATEGORY } from "src/constants"
 import { getFeedHref } from "src/libs/utils/feedUrl"
@@ -24,9 +25,16 @@ type Props = {
   posts: TPost[]
   allTags: string[]
   categoryPosts?: TPost[]
+  /** The page's main heading, which only screen readers and crawlers see. */
+  heading?: string
 }
 
-const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
+const Feed: React.FC<Props> = ({
+  posts,
+  allTags,
+  categoryPosts = posts,
+  heading = CONFIG.blog.title,
+}) => {
   const router = useRouter()
   const { tag, category, order } = router.query
   const q = typeof router.query.q === "string" ? router.query.q : ""
@@ -80,6 +88,7 @@ const Feed: React.FC<Props> = ({ posts, allTags, categoryPosts = posts }) => {
           <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />
         </div>
         <div className="mid">
+          <h1 className="heading">{heading}</h1>
           <MobileProfileCard />
           <SearchInput
             value={inputQ}
@@ -150,6 +159,15 @@ const StyledWrapper = styled.div`
 
     @media (min-width: 1024px) {
       grid-column: span 7 / span 7;
+    }
+
+    > .heading {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     > .tags {

@@ -41,7 +41,12 @@ const TermFeedPage: React.FC<Props> = ({
         type="Website"
         url={`${CONFIG.link}${basePath}${isFirstPage ? "" : `/page/${currentPage}`}`}
       />
-      <Feed posts={posts} allTags={allTags} categoryPosts={categoryPosts} />
+      <Feed
+        posts={posts}
+        allTags={allTags}
+        categoryPosts={categoryPosts}
+        heading={`${term} ${label} 글`}
+      />
     </>
   )
 }
