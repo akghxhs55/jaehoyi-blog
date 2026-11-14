@@ -44,6 +44,49 @@ const initializeSpoilers = (root: HTMLElement) => {
     })
 }
 
+const ZOOMED_IMAGE_SELECTOR = ":scope > img.medium-zoom-image--opened"
+
+/**
+ * Swaps a zoomed image for its original once that has loaded. medium-zoom only
+ * zooms into the largest optimized size, which stays on screen until then.
+ */
+export const showOriginalInZoom = async (event: Event) => {
+  const image = event.target
+  if (!(image instanceof HTMLImageElement) || !image.srcset) return
+
+  const { originalSrc } = image.dataset
+  if (!originalSrc) return
+
+  // medium-zoom appends the image it zooms into last, above the animated clone.
+  const zoomedImages = document.body.querySelectorAll<HTMLImageElement>(
+    ZOOMED_IMAGE_SELECTOR
+  )
+  const zoomed = zoomedImages[zoomedImages.length - 1]
+  if (!zoomed) return
+
+  const original = new Image()
+  original.src = originalSrc
+
+  try {
+    await original.decode()
+  } catch {
+    return
+  }
+
+  // The zoom may have closed while the original was loading.
+  if (!zoomed.isConnected) return
+
+  // medium-zoom never removes its load listener, which would compute the zoom
+  // again from the already zoomed size and so undo it.
+  zoomed.addEventListener("load", (event) => event.stopImmediatePropagation(), {
+    capture: true,
+    once: true,
+  })
+  zoomed.removeAttribute("srcset")
+  zoomed.removeAttribute("sizes")
+  zoomed.src = originalSrc
+}
+
 /** Applies what react-notion-x does not: scrollable code and spoilers. */
 export const enhanceNotionDom = (root: HTMLElement) => {
   markScrollableCodeBlocks(root)

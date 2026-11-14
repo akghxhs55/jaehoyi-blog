@@ -8,7 +8,11 @@ import {
   createNotionImageUrlMapper,
   getImagePreviews,
 } from "src/libs/utils/notion/notionImageUrl"
-import { enhanceNotionDom, markScrollableCodeBlocks } from "./enhanceNotionDom"
+import {
+  enhanceNotionDom,
+  markScrollableCodeBlocks,
+  showOriginalInZoom,
+} from "./enhanceNotionDom"
 import NotionImage from "./NotionImage"
 import { StyledWrapper } from "./styles"
 
@@ -17,6 +21,7 @@ import "katex/dist/katex.min.css"
 import "react-notion-x/src/styles.css"
 
 const OBSERVER_DEBOUNCE_MS = 80
+const ZOOM_OPENED_EVENT = "medium-zoom:opened"
 
 const _NotionRenderer = dynamic(
   () => import("react-notion-x").then((m) => m.NotionRenderer),
@@ -139,6 +144,8 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
 
     enhance()
     window.addEventListener("resize", handleResize)
+    // The event does not bubble, so catch it on its way down to the image.
+    root.addEventListener(ZOOM_OPENED_EVENT, showOriginalInZoom, true)
 
     if (hasCode) {
       import("./highlightCode")
@@ -156,6 +163,7 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
       clearTimeout(debounceTimer)
       observer.disconnect()
       window.removeEventListener("resize", handleResize)
+      root.removeEventListener(ZOOM_OPENED_EVENT, showOriginalInZoom, true)
     }
   }, [hasCode, recordMap])
 
