@@ -87,10 +87,10 @@ export const StyledWrapper = styled.div`
     border-bottom-color: ${({ theme }) => theme.colors.mauve};
   }
 
-  /* Normalize Notion base size to follow our root rem scale */
+  /* Article body size: 17px desktop, ~16px mobile (via html rem 15px / 14px) */
   .notion {
-    font-size: 1rem !important; /* 15px desktop, 14px mobile via html rem */
-    line-height: 1.72;
+    font-size: 1.125rem !important;
+    line-height: 1.75;
   }
 
   /* // TODO: why render? */
