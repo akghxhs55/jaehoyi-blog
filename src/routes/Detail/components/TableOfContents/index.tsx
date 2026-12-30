@@ -46,14 +46,19 @@ const TableOfContents: FC<Props> = ({ pageId, recordMap }) => {
       window.removeEventListener("scroll", handleScroll)
       if (viewport.matches) panel.current?.close()
 
-      handleScroll()
-      window.addEventListener("scroll", handleScroll, { passive: true })
+      if (viewport.matches || panel.current?.open) {
+        handleScroll()
+        window.addEventListener("scroll", handleScroll, { passive: true })
+      }
     }
 
+    const dialog = panel.current
+    dialog?.addEventListener("toggle", syncScrollListener)
     syncScrollListener()
     viewport.addEventListener("change", syncScrollListener)
 
     return () => {
+      dialog?.removeEventListener("toggle", syncScrollListener)
       viewport.removeEventListener("change", syncScrollListener)
       window.removeEventListener("scroll", handleScroll)
     }

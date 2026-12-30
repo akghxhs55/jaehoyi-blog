@@ -1,26 +1,17 @@
+import { NotionRenderer as ArticleBlocks } from "react-notion-x"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { ExtendedRecordMap } from "notion-types"
-import {
-  FC,
-  MouseEvent,
-  TransitionEvent,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react"
+import { FC, useEffect, useMemo, useRef } from "react"
 import useScheme from "src/hooks/useScheme"
-import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
+import { getBlockValue } from "notion-utils"
+import Code from "./Code"
 import {
   createNotionImageUrlMapper,
   getImagePreviews,
 } from "src/libs/utils/notion/notionImageUrl"
-import {
-  enhanceNotionDom,
-  markScrollableCodeBlocks,
-  showOriginalInZoom,
-} from "./enhanceNotionDom"
-import NotionImage from "./NotionImage"
+import { enhanceNotionDom, showOriginalInZoom } from "./enhanceNotionDom"
+import NotionImage, { LeadImage } from "./NotionImage"
 import { StyledWrapper } from "./styles"
 
 // Only pages rendered from Notion need these, unlike the feed.
@@ -29,17 +20,6 @@ import "react-notion-x/src/styles.css"
 
 const OBSERVER_DEBOUNCE_MS = 80
 const ZOOM_OPENED_EVENT = "medium-zoom:opened"
-
-const _NotionRenderer = dynamic(
-  () => import("react-notion-x").then((m) => m.NotionRenderer),
-  { ssr: true }
-)
-
-const Code = dynamic(
-  () =>
-    import("react-notion-x/build/third-party/code").then(async (m) => m.Code),
-  { ssr: false }
-)
 
 const Collection = dynamic(
   () =>
@@ -75,37 +55,6 @@ const COMPONENTS = {
 const mapPageUrl = (id: string) =>
   `https://www.notion.so/${id.replace(/-/g, "")}`
 
-/** Shows the copied state as soon as a code block's copy button is pressed. */
-const markCodeCopied = (event: MouseEvent) => {
-  if (!(event.target instanceof Element)) return
-
-  const button = event.target.closest<HTMLElement>(".notion-code-copy-button")
-  if (button) {
-    button.dataset.copied = "true"
-    setTimeout(() => {
-      delete button.dataset.copied
-    }, 1800)
-  }
-}
-
-/** Resets the copied state once the copy button has faded out. */
-const resetCodeCopied = (event: TransitionEvent) => {
-  const { target, propertyName } = event
-
-  if (
-    !(target instanceof HTMLElement) ||
-    propertyName !== "opacity" ||
-    !target.matches(".notion-code-copy") ||
-    target.closest(".notion-code")?.matches(":hover") ||
-    window.getComputedStyle(target).opacity !== "0"
-  ) {
-    return
-  }
-
-  const button = target.querySelector<HTMLElement>(".notion-code-copy-button")
-  if (button) delete button.dataset.copied
-}
-
 type Props = {
   pageId: string
   recordMap: ExtendedRecordMap
@@ -125,10 +74,11 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     }),
     [mapImageUrl, recordMap]
   )
-  const hasCode = useMemo(
-    () => getCodeLanguages(recordMap).size > 0,
-    [recordMap]
-  )
+  // Only prioritize an opening image. A screenshot far down a long post stays lazy.
+  const page = getBlockValue(recordMap.block[pageId])
+  const firstId = page?.content?.[0]
+  const first = firstId && getBlockValue(recordMap.block[firstId])
+  const lead = first && first.type === "image" ? first.id : undefined
 
   useEffect(() => {
     const root = containerRef.current
@@ -136,65 +86,44 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
 
     const observeOptions = { childList: true, subtree: true }
     let debounceTimer: ReturnType<typeof setTimeout> | undefined
-    let highlightCode: ((root: HTMLElement) => void) | undefined
-    let isCanceled = false
 
     const enhance = () => {
       // Disconnect to avoid reacting to our own DOM changes
       observer.disconnect()
-      highlightCode?.(root)
       enhanceNotionDom(root)
       observer.observe(root, observeOptions)
     }
 
-    // react-notion-x loads code, equations and more after the first render
+    // react-notion-x loads equations and more after the first render
     const observer = new MutationObserver(() => {
       clearTimeout(debounceTimer)
       debounceTimer = setTimeout(enhance, OBSERVER_DEBOUNCE_MS)
     })
 
-    const handleResize = () => markScrollableCodeBlocks(root)
-
     enhance()
-    window.addEventListener("resize", handleResize)
     // The event does not bubble, so catch it on its way down to the image.
     root.addEventListener(ZOOM_OPENED_EVENT, showOriginalInZoom, true)
 
-    if (hasCode) {
-      import("./highlightCode")
-        .then((module) => {
-          if (isCanceled) return
-
-          highlightCode = module.highlightCode
-          enhance()
-        })
-        .catch((error) => console.warn(error))
-    }
-
     return () => {
-      isCanceled = true
       clearTimeout(debounceTimer)
       observer.disconnect()
-      window.removeEventListener("resize", handleResize)
       root.removeEventListener(ZOOM_OPENED_EVENT, showOriginalInZoom, true)
     }
-  }, [hasCode, recordMap])
+  }, [recordMap])
 
   return (
-    <StyledWrapper
-      ref={containerRef}
-      onClickCapture={markCodeCopied}
-      onTransitionEndCapture={resetCodeCopied}
-    >
-      <_NotionRenderer
-        darkMode={scheme === "dark"}
-        recordMap={recordMapWithPreviews}
-        components={COMPONENTS}
-        mapImageUrl={mapImageUrl}
-        mapPageUrl={mapPageUrl}
-        forceCustomImages
-        previewImages
-      />
+    <StyledWrapper ref={containerRef}>
+      <LeadImage.Provider value={lead}>
+        <ArticleBlocks
+          darkMode={scheme === "dark"}
+          recordMap={recordMapWithPreviews}
+          components={COMPONENTS}
+          mapImageUrl={mapImageUrl}
+          mapPageUrl={mapPageUrl}
+          forceCustomImages
+          previewImages
+        />
+      </LeadImage.Provider>
     </StyledWrapper>
   )
 }

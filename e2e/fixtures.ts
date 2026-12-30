@@ -59,6 +59,27 @@ export const makeRecordMap = (post: TPost, index: number) => {
   const ids = Array.from({ length: 7 }, (_, i) => blockId(index, i + 1))
   const [firstHeader, intro, spoiler, code, mermaid, secondHeader, outro] = ids
 
+  // Regression case for the renderer patch: a skipped heading level and
+  // mixed nested content under a single bullet, with a leading image.
+  if (index === 5) {
+    const [image, heading, list, ordered, example, nested, child] = ids
+    return {
+      block: {
+        [post.id]: block(post.id, "page", {title:[[post.title]]}, {content:[image,heading,list],format:{}}),
+        [image]: block(image, "image", {
+          source:[["attachment:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:lead.png"]]
+        }, {format: {block_aspect_ratio: 0.5,block_width:600}}),
+        [heading]: block(heading,"sub_sub_header",{title:[["First heading"]]}),
+        [list]: block(list,"bulleted_list",{title:[["Parent"]]}, {content:[ordered,example,nested]}),
+        [ordered]: block(ordered,"numbered_list",{title:[["First step"]]}, {parent_id:list}),
+        [example]: block(example,"code",{title:[["const a = '<div>'"]],language:[["JavaScript"]]}, {parent_id:list}),
+        [nested]: block(nested,"bulleted_list",{title:[["Nested"]]}, {parent_id:list,content:[child]}),
+        [child]: paragraph(child,"Inside the bullet"),
+      },
+      collection:{},collection_view:{},collection_query:{},notion_user:{},signed_urls:{}
+    }
+  }
+
   return {
     block: {
       [post.id]: block(

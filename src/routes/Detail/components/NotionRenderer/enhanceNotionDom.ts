@@ -1,14 +1,3 @@
-export const markScrollableCodeBlocks = (root: HTMLElement) => {
-  root.querySelectorAll<HTMLElement>("pre.notion-code").forEach((pre) => {
-    const code = pre.querySelector<HTMLElement>(":scope > code")
-
-    pre.classList.toggle(
-      "has-horizontal-scroll",
-      code ? code.scrollWidth > code.clientWidth : false
-    )
-  })
-}
-
 const setSpoilerRevealed = (spoiler: HTMLElement, isRevealed: boolean) => {
   spoiler.classList.toggle("is-revealed", isRevealed)
   spoiler.setAttribute("aria-expanded", String(isRevealed))
@@ -87,50 +76,8 @@ export const showOriginalInZoom = async (event: Event) => {
   zoomed.src = originalSrc
 }
 
-/** Applies what react-notion-x does not: scrollable code and spoilers. */
 export const enhanceNotionDom = (root: HTMLElement) => {
-  markScrollableCodeBlocks(root)
   initializeSpoilers(root)
-  root
-    .querySelectorAll<HTMLElement>("pre.notion-code:not(.language-mermaid)")
-    .forEach((pre) => {
-      if (pre.querySelector(".code-tools")) return
-      const code = pre.querySelector("code")
-      if (!code) return
-      const copy = pre.querySelector<HTMLElement>(".notion-code-copy-button")
-      if (copy) {
-        copy.setAttribute("aria-label", "Copy code")
-        if (copy.tagName !== "BUTTON") {
-          copy.tabIndex = 0
-          copy.setAttribute("role", "button")
-          copy.onkeydown = (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault()
-              copy.click()
-            }
-          }
-        }
-      }
-      const tools = document.createElement("div")
-      tools.className = "code-tools"
-      const name = document.createElement("span")
-      name.textContent =
-        [...pre.classList].find((c) => c.startsWith("language-"))?.slice(9) ||
-        "Code"
-      const wrap = document.createElement("button")
-      wrap.type = "button"
-      wrap.textContent = "Wrap"
-      wrap.setAttribute("aria-pressed", "false")
-      wrap.onclick = () => {
-        wrap.setAttribute(
-          "aria-pressed",
-          String(pre.classList.toggle("wrap-code"))
-        )
-        markScrollableCodeBlocks(root)
-      }
-      tools.append(name, wrap)
-      pre.prepend(tools)
-    })
   root
     .querySelectorAll<HTMLImageElement>("img.medium-zoom-image")
     .forEach(enableImageKeyboard)

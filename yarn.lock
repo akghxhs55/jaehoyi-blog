@@ -4893,7 +4893,7 @@ __metadata:
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-icons: "npm:^5.7.0"
-    react-notion-x: "npm:^8.0.8"
+    react-notion-x: "patch:react-notion-x@npm%3A8.0.8#~/.yarn/patches/react-notion-x-npm-8.0.8-9812dde69b.patch"
     rss: "npm:^1.2.2"
     tsx: "npm:^4.23.15"
     typescript: "npm:^6.0.3"
@@ -6075,7 +6075,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-notion-x@npm:^8.0.8":
+"react-notion-x@npm:8.0.8":
   version: 8.0.8
   resolution: "react-notion-x@npm:8.0.8"
   dependencies:
@@ -6097,6 +6097,31 @@ __metadata:
     react-pdf:
       optional: true
   checksum: 10c0/43ee60d4bbe8cf9be699788f3db79aee3dd4963ca11dbaa8a3273241621528a811c7af45728c12e22de24ea0bf660f4c3568a3d469e3681bc81f8f0f7a20edea
+  languageName: node
+  linkType: hard
+
+"react-notion-x@patch:react-notion-x@npm%3A8.0.8#~/.yarn/patches/react-notion-x-npm-8.0.8-9812dde69b.patch":
+  version: 8.0.8
+  resolution: "react-notion-x@patch:react-notion-x@npm%3A8.0.8#~/.yarn/patches/react-notion-x-npm-8.0.8-9812dde69b.patch::version=8.0.8&hash=1354c4"
+  dependencies:
+    "@fisch0920/medium-zoom": "npm:^1.0.7"
+    "@matejmazur/react-katex": "npm:^3.1.3"
+    katex: "npm:0.18.4"
+    notion-types: "npm:8.0.8"
+    notion-utils: "npm:8.0.8"
+    prismjs: "npm:^1.30.0"
+    react-fast-compare: "npm:^3.2.0"
+    react-hotkeys-hook: "npm:^5.3.3"
+    react-image: "npm:^4.0.3"
+    react-modal: "npm:^3.16.3"
+    react-pdf: "npm:^10.5.0"
+  peerDependencies:
+    react: ">=18"
+    react-dom: ">=18"
+  dependenciesMeta:
+    react-pdf:
+      optional: true
+  checksum: 10c0/d8a3108fdd4a80e6f29b0ad5a4fdb0383bcd9476f4170003aec71f9785e18a902f726a32b450e38aa48e685f60843651e99f29f32fc6e152f2be4ab60c91043a
   languageName: node
   linkType: hard
 

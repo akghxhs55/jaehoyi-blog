@@ -319,12 +319,6 @@ export const StyledWrapper = styled.div`
     position: relative;
     overflow: visible;
   }
-  .notion-code.has-horizontal-scroll {
-    padding-bottom: 0.55em;
-  }
-  .notion-code.has-horizontal-scroll > code {
-    padding-bottom: 0.35em;
-  }
   .notion-code > code {
     display: block;
     max-width: 100%;

@@ -8,7 +8,7 @@ const NavBar: React.FC = () => (
     <ul>
       {LINKS.map((link) => (
         <li key={link.to}>
-          <Link href={link.to}>{link.name}</Link>
+          <Link href={link.to} prefetch={false}>{link.name}</Link>
         </li>
       ))}
     </ul>

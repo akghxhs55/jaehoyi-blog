@@ -1,0 +1,129 @@
+diff --git a/build/src-Hmol2Mwb.js b/build/src-Hmol2Mwb.js
+index 8bb841dd8ce9de6185ad287211e90fb1bf35d45f..24057a2b175d0567bf3d8f78a660740ea69314fc 100644
+--- a/build/src-Hmol2Mwb.js
++++ b/build/src-Hmol2Mwb.js
+@@ -2483,7 +2483,7 @@ function LinkIcon(props) {
+ 
+ //#endregion
+ //#region src/block.tsx
+-const tocIndentLevelCache = {};
++const tocIndentLevelCache = new WeakMap();
+ const pageCoverStyleCache = {};
+ function Block$1(props) {
+ 	const ctx = useNotionContext();
+@@ -2575,7 +2575,7 @@ function Block$1(props) {
+ 						]
+ 					})]
+ 				});
+-			} else return /* @__PURE__ */ jsxs("main", {
++			} else return /* @__PURE__ */ jsxs("div", {
+ 				className: cs("notion", darkMode ? "dark-mode" : "light-mode", "notion-page", page_full_width && "notion-full-width", page_small_text && "notion-small-text", blockId, className, bodyClassName),
+ 				children: [
+ 					/* @__PURE__ */ jsx("div", { className: "notion-viewport" }),
+@@ -2606,18 +2606,15 @@ function Block$1(props) {
+ 			const blockColor = (_block$format2 = block.format) === null || _block$format2 === void 0 ? void 0 : _block$format2.block_color;
+ 			const id = uuidToId(block.id);
+ 			const title = getTextContent(block.properties.title) || `Notion Header ${id}`;
+-			let indentLevel = tocIndentLevelCache[block.id];
+-			let indentLevelClass;
+-			if (indentLevel === void 0) {
+-				const page = getBlockParentPage(block, recordMap);
+-				if (page) {
+-					const tocItem = getPageTableOfContents(page, recordMap).find((tocItem) => tocItem.id === block.id);
+-					if (tocItem) {
+-						indentLevel = tocItem.indentLevel;
+-						tocIndentLevelCache[block.id] = indentLevel;
+-					}
+-				}
++			// Use the same compact hierarchy as the TOC, scoped to this record map.
++			let levels = tocIndentLevelCache.get(recordMap);
++			if (!levels) {
++				const root = getBlockValue(recordMap.block[Object.keys(recordMap.block)[0]]);
++				levels = new Map(getPageTableOfContents(root, recordMap).map(item => [item.id, item.indentLevel]));
++				tocIndentLevelCache.set(recordMap, levels);
+ 			}
++			const indentLevel = levels.get(block.id);
++			let indentLevelClass;
+ 			if (indentLevel !== void 0) indentLevelClass = `notion-h-indent-${indentLevel}`;
+ 			const isH1 = block.type === "header";
+ 			const isH2 = block.type === "sub_header";
+@@ -2625,7 +2622,7 @@ function Block$1(props) {
+ 			const isH4 = block.type === "header_4";
+ 			const classNameStr = cs(isH1 && "notion-h notion-h1", isH2 && "notion-h notion-h2", isH3 && "notion-h notion-h3", isH4 && "notion-h notion-h4", blockColor && `notion-${blockColor}`, indentLevelClass, blockId);
+ 			const innerHeader = /* @__PURE__ */ jsxs("span", { children: [
+-				/* @__PURE__ */ jsx("div", {
++				/* @__PURE__ */ jsx("span", {
+ 					id,
+ 					className: "notion-header-anchor"
+ 				}),
+@@ -2643,23 +2640,8 @@ function Block$1(props) {
+ 					})
+ 				})
+ 			] });
+-			let headerBlock = null;
+-			if (isH1) headerBlock = /* @__PURE__ */ jsx("h2", {
+-				className: classNameStr,
+-				"data-id": id,
+-				children: innerHeader
+-			});
+-			else if (isH2) headerBlock = /* @__PURE__ */ jsx("h3", {
+-				className: classNameStr,
+-				"data-id": id,
+-				children: innerHeader
+-			});
+-			else if (isH3) headerBlock = /* @__PURE__ */ jsx("h4", {
+-				className: classNameStr,
+-				"data-id": id,
+-				children: innerHeader
+-			});
+-			else headerBlock = /* @__PURE__ */ jsx("h5", {
++			const headingLevel = indentLevel === void 0 ? (isH1 ? 2 : isH2 ? 3 : isH3 ? 4 : 5) : indentLevel + 2;
++			const headerBlock = jsx("h" + headingLevel, {
+ 				className: classNameStr,
+ 				"data-id": id,
+ 				children: innerHeader
+@@ -2691,7 +2673,6 @@ function Block$1(props) {
+ 		}
+ 		case "bulleted_list":
+ 		case "numbered_list": {
+-			var _getBlockValue2;
+ 			const wrapList = (content, start) => block.type === "bulleted_list" ? /* @__PURE__ */ jsx("ul", {
+ 				className: cs("notion-list", "notion-list-disc", blockId),
+ 				children: content
+@@ -2701,31 +2682,11 @@ function Block$1(props) {
+ 				style: block.type === "numbered_list" ? { listStyleType: getListStyle(getListNestingLevel(block.id, recordMap.block)) } : void 0,
+ 				children: content
+ 			});
+-			let output = null;
+-			const isTopLevel = block.type !== ((_getBlockValue2 = getBlockValue(recordMap.block[block.parent_id])) === null || _getBlockValue2 === void 0 ? void 0 : _getBlockValue2.type);
+-			const start = getListNumber(block.id, recordMap.block);
+-			if (block.content) {
+-				const listItem = block.properties ? /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Text, {
+-					value: block.properties.title,
+-					block
+-				}) }) : null;
+-				if (block.type === "bulleted_list") output = /* @__PURE__ */ jsxs(Fragment, { children: [listItem, /* @__PURE__ */ jsx("ul", {
+-					className: cs("notion-list", "notion-list-disc", blockId),
+-					children
+-				})] });
+-				else {
+-					const nestingLevel = getListNestingLevel(block.id, recordMap.block);
+-					output = /* @__PURE__ */ jsxs(Fragment, { children: [listItem, /* @__PURE__ */ jsx("ol", {
+-						className: cs("notion-list", "notion-list-numbered", blockId),
+-						style: { listStyleType: getListStyle(nestingLevel + 1) },
+-						children
+-					})] });
+-				}
+-			} else output = block.properties ? /* @__PURE__ */ jsx("li", { children: /* @__PURE__ */ jsx(Text, {
+-				value: block.properties.title,
+-				block
+-			}) }) : null;
+-			return isTopLevel ? wrapList(output, start) : output;
++			// Notion items can contain any block, including code and mixed lists.
++			// Keep every child inside its parent's li, including nested lists.
++			const title = block.properties && jsx(Text, { value: block.properties.title, block });
++			const item = jsxs("li", { children: [title, children] });
++			return wrapList(item, block.type === "numbered_list" ? getListNumber(block.id, recordMap.block) : undefined);
+ 		}
+ 		case "embed": return /* @__PURE__ */ jsx(components.Embed, {
+ 			blockId,

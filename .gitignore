@@ -6,7 +6,8 @@
 .pnp.js
 
 # yarn
-/.yarn
+/.yarn/*
+!/.yarn/patches/
 
 # testing
 /coverage

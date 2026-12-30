@@ -5,7 +5,7 @@ import Image from "next/image"
 
 const Logo = () => {
   return (
-    <StyledWrapper href="/" aria-label={CONFIG.blog.title}>
+    <StyledWrapper href="/" prefetch={false} aria-label={CONFIG.blog.title}>
       <span className="icon">
         <Image
           src={CONFIG.profile.image}

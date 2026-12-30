@@ -14,9 +14,14 @@ for face in ["Regular", "Bold"]:
         font.flavor = "woff"
         font.save(root / "share.woff")
     glyphs = set(font.getBestCmap())
-    latin = {cp for cp in glyphs if cp < 0x3000}
+    # Keep common punctuation and arrows with Latin. Greek, Cyrillic and
+    # mathematical symbols should not cost a download on every page.
+    western = {cp for cp in glyphs if cp < 0x3000}
+    latin = {cp for cp in western if cp < 0x100 or 0x2000 <= cp <= 0x206f
+             or 0x2190 <= cp <= 0x21ff}
     for key, chars in [("latin", latin), ("hangul", common),
-                       ("other", glyphs - latin - common)]:
+                       ("symbols", western - latin),
+                       ("other", glyphs - western - common)]:
         font = TTFont(source)
         opts = subset.Options()
         opts.name_IDs = ["*"]

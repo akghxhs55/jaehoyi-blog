@@ -2,7 +2,9 @@ import { useBlurPreview } from "src/hooks/useBlurPreview"
 import { enableImageKeyboard } from "./enhanceNotionDom"
 import { getImageProps } from "next/image"
 import type { ImageProps } from "next/image"
-import type { SyntheticEvent } from "react"
+import { createContext, useContext, type SyntheticEvent } from "react"
+
+export const LeadImage = createContext<string | undefined>(undefined)
 
 const DEFAULT_SIZES = "(max-width: 768px) calc(100vw - 2rem), 800px"
 const IMAGE_QUALITY = 75
@@ -32,7 +34,10 @@ const NotionImage = ({
   width,
 }: ImageProps) => {
   const source = typeof src === "string" ? src : ""
-  const previewRef = useBlurPreview(source)
+  const lead = useContext(LeadImage)
+  const priority =
+    !!lead && source.includes("blockId=" + encodeURIComponent(lead) + "&")
+  const previewRef = useBlurPreview(priority ? undefined : source)
   const optimized = OPTIMIZE_PARAM.test(source)
     ? getImageProps({
         alt,
@@ -51,7 +56,8 @@ const NotionImage = ({
       className={className}
       data-original-src={optimized && source.replace(OPTIMIZE_PARAM, "")}
       height={height}
-      loading={loading === "eager" ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : "auto"}
+      loading={priority || loading === "eager" ? "eager" : "lazy"}
       onError={showOriginalImage}
       onLoad={(event) => {
         onLoad?.(event)

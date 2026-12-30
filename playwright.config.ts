@@ -27,7 +27,9 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `node node_modules/next/dist/bin/next dev -p ${port}`,
+    command: process.env.PLAYWRIGHT_PRODUCTION
+      ? `node node_modules/next/dist/bin/next start -p ${port}`
+      : `node node_modules/next/dist/bin/next dev -p ${port}`,
     url: `http://localhost:${port}/robots.txt`,
     timeout: 120_000,
     reuseExistingServer: false,

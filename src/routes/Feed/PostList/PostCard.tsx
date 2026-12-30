@@ -1,3 +1,4 @@
+import { createContext, memo, useContext } from "react"
 import styled from "@emotion/styled"
 import { useBlurPreview } from "src/hooks/useBlurPreview"
 import Image from "next/image"
@@ -17,13 +18,30 @@ type Props = {
   likeCount?: number
 }
 
+export const LikeCounts = createContext<Record<string, number> | undefined>(
+  undefined
+)
+
+// A batch of counts arriving should not render every image and tag again.
+function Likes({ slug, count }: { slug: string; count?: number }) {
+  const counts = useContext(LikeCounts)
+  const likes = count ?? counts?.[slug]
+  if (typeof likes !== "number") return null
+  return (
+    <div className="likes" aria-label="likes">
+      <AiOutlineHeart size={14} />
+      <span>{likes}</span>
+    </div>
+  )
+}
+
 const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
   const category = data.category?.[0]
   const thumbnailUrl = data.thumbnail
     ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
-  const previewRef = useBlurPreview(thumbnailUrl)
+  const previewRef = useBlurPreview(priority ? undefined : thumbnailUrl)
   return (
     <StyledWrapper>
       <article>
@@ -39,10 +57,11 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
               src={thumbnailUrl}
               fill
               alt=""
-              sizes="(max-width: 1023px) 96vw, (max-width: 1120px) 55vw, 625px"
+              sizes="(max-width: 1023px) calc(100vw - 2rem), (max-width: 1120px) 55vw, 625px"
               quality={70}
               css={{ objectFit: "cover" }}
-              preload={priority}
+              fetchPriority={priority ? "high" : "auto"}
+              loading={priority ? "eager" : "lazy"}
             />
           </div>
         )}
@@ -61,12 +80,7 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
             <time className="content" dateTime={toIsoDate(getPostDate(data))}>
               {formatDate(getPostDate(data), "en-US")}
             </time>
-            {typeof likeCount === "number" && (
-              <div className="likes" aria-label="likes">
-                <AiOutlineHeart size={14} />
-                <span>{likeCount}</span>
-              </div>
-            )}
+            <Likes slug={data.slug} count={likeCount} />
           </div>
           <div className="tags">
             {data.tags?.map((tag) => (
@@ -79,7 +93,7 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
   )
 }
 
-export default PostCard
+export default memo(PostCard)
 
 const StyledWrapper = styled.div`
   article {

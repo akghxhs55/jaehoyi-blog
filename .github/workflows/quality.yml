@@ -26,6 +26,8 @@ jobs:
         run: |
           node --import tsx -e "require('./e2e/global-setup.ts').default()"
           yarn build
+      - name: Verify react-notion-x markup before and after hydration
+        run: PLAYWRIGHT_PRODUCTION=1 PLAYWRIGHT_CHANNEL=chromium yarn playwright test e2e/structure.spec.ts
       - name: Run Lighthouse and axe locally
         run: |
           mkdir -p reports

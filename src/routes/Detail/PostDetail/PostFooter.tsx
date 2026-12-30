@@ -3,7 +3,7 @@ import Link from "next/link"
 
 const Footer: React.FC = () => (
   <StyledWrapper>
-    <Link href="/">← Back</Link>
+    <Link href="/" prefetch={false}>← Back</Link>
     <button
       type="button"
       onClick={() =>

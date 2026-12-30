@@ -1,5 +1,5 @@
 import { Global as _Global, css, useTheme } from "@emotion/react"
-import { pretendard, hangul, extended } from "src/assets"
+import { pretendard, hangul, symbols, extended } from "src/assets"
 import { withAlpha } from "src/styles"
 import { respondMobile } from "src/styles/media"
 
@@ -32,7 +32,7 @@ export const Global = () => {
           background-color: ${theme.colors.mantle};
           font-family:
             ${pretendard.style.fontFamily}, ${hangul.style.fontFamily},
-            ${extended.style.fontFamily}, sans-serif;
+            ${symbols.style.fontFamily}, ${extended.style.fontFamily}, sans-serif;
           font-weight: ${pretendard.style.fontWeight};
           font-style: ${pretendard.style.fontStyle};
           line-height: 1.65;

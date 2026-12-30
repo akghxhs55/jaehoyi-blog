@@ -13,7 +13,9 @@ export function useBlurPreview(src?: string) {
         !("IntersectionObserver" in window)
       )
         return
+      let timer: number | undefined
       const clear = () => {
+        window.clearTimeout(timer)
         image.style.removeProperty("background-image")
         image.style.removeProperty("background-size")
         image.style.removeProperty("filter")
@@ -23,12 +25,16 @@ export function useBlurPreview(src?: string) {
           if (!entries.some((entry) => entry.isIntersecting)) return
           observer.disconnect()
           if (image.complete) return
-          const url =
-            "/_next/image?" +
-            new URLSearchParams({ url: src, w: "16", q: "70" })
-          image.style.backgroundImage = `url("${url}")`
-          image.style.backgroundSize = "cover"
-          image.style.filter = "blur(8px)"
+          // Fast transfers finish before the preview itself can arrive.
+          timer = window.setTimeout(() => {
+            if (image.complete) return
+            const url =
+              "/_next/image?" +
+              new URLSearchParams({ url: src, w: "16", q: "70" })
+            image.style.backgroundImage = `url("${url}")`
+            image.style.backgroundSize = "cover"
+            image.style.filter = "blur(8px)"
+          }, 180)
         },
         { rootMargin: "200px" }
       )

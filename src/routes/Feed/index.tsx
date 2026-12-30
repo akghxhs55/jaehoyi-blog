@@ -73,19 +73,7 @@ const Feed: React.FC<Props> = ({
         </Head>
       )}
       <StyledWrapper>
-        <div
-          className="lt"
-          css={{
-            height: `calc(100vh - ${HEADER_HEIGHT}px)`,
-          }}
-        >
-          <TagList
-            allTags={allTags}
-            tagMode={tagMode}
-            onToggleTagMode={toggleTagMode}
-          />
-        </div>
-        <div className="mid">
+        <div className="search-area">
           <h1 className="heading">{heading}</h1>
           <SearchInput
             query={q}
@@ -96,13 +84,15 @@ const Feed: React.FC<Props> = ({
               )
             }
           />
-          <div className="tags">
-            <TagList
-              allTags={allTags}
-              tagMode={tagMode}
-              onToggleTagMode={toggleTagMode}
-            />
-          </div>
+        </div>
+        <div className="lt">
+          <TagList
+            allTags={allTags}
+            tagMode={tagMode}
+            onToggleTagMode={toggleTagMode}
+          />
+        </div>
+        <div className="mid">
           <FeedHeader categories={categories} />
           {filtered && isError ? (
             <p role="alert">Could not load posts. Try again.</p>
@@ -138,11 +128,21 @@ const Feed: React.FC<Props> = ({
 export default Feed
 
 const StyledWrapper = styled.div`
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  > .search-area {
+    min-width: 0;
+    grid-area: search;
+  }
+  @media (min-width: 1024px) {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      "tags tags search search search search search search search sidebar sidebar sidebar"
+      "tags tags feed feed feed feed feed feed feed sidebar sidebar sidebar";
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+  }
 
   padding: 2rem 0;
-  display: grid;
-  gap: 1.5rem;
 
   @media (max-width: 768px) {
     display: block;
@@ -150,31 +150,18 @@ const StyledWrapper = styled.div`
   }
 
   > .lt {
-    display: none;
-    overflow: scroll;
-    position: sticky;
-    grid-column: span 2 / span 2;
-    top: ${HEADER_HEIGHT - 10}px;
-
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
-
+    min-width: 0;
     @media (min-width: 1024px) {
-      display: block;
+      grid-area: tags;
+      position: sticky;
+      top: ${HEADER_HEIGHT - 10}px;
+      height: calc(100vh - ${HEADER_HEIGHT}px);
+      overflow: auto;
+      scrollbar-width: none;
     }
   }
 
-  > .mid {
-    min-width: 0;
-    grid-column: span 12 / span 12;
-
-    @media (min-width: 1024px) {
-      grid-column: span 7 / span 7;
-    }
-
+  > .search-area {
     > .heading {
       position: absolute;
       width: 1px;
@@ -183,15 +170,10 @@ const StyledWrapper = styled.div`
       clip-path: inset(50%);
       white-space: nowrap;
     }
-
-    > .tags {
-      display: block;
-
-      @media (min-width: 1024px) {
-        display: none;
-      }
-    }
-
+  }
+  > .mid {
+    min-width: 0;
+    grid-area: feed;
     > .footer {
       padding-bottom: 2rem;
       @media (min-width: 1024px) {
@@ -214,7 +196,7 @@ const StyledWrapper = styled.div`
 
     @media (min-width: 1024px) {
       display: block;
-      grid-column: span 3 / span 3;
+      grid-area: sidebar;
     }
 
     .footer {

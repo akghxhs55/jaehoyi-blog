@@ -140,6 +140,17 @@ describe("post cards", () => {
     )
   })
 
+  test("only prioritize the first card image in server HTML", () => {
+    const data = makePost({ thumbnail: "/api/notion-image?blockId=test" })
+    const first = renderWithApp(<PostCard data={data} priority />)
+    const later = renderWithApp(<PostCard data={data} />)
+
+    assert.match(first, /<img[^>]*fetchpriority="high"/i)
+    assert.match(first, /<img[^>]*loading="eager"/)
+    assert.match(later, /<img[^>]*loading="lazy"/)
+    assert.doesNotMatch(later, /fetchpriority="high"/i)
+  })
+
   test("load old S3 files through the image API", () => {
     const source =
       "https://prod-files-secure.s3.us-west-2.amazonaws.com/a/b/Untitled.png"

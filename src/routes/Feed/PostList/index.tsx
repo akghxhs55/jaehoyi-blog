@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { queryKey } from "src/constants/queryKey"
-import PostCard from "src/routes/Feed/PostList/PostCard"
+import PostCard, { LikeCounts } from "src/routes/Feed/PostList/PostCard"
 import type { FeedSlice } from "../feedSlice"
 
 type Props = {
@@ -32,14 +32,11 @@ const PostList: React.FC<Props> = ({ posts }) => {
       {posts.length === 0 && (
         <p>No posts found. Try another keyword or filter.</p>
       )}
-      {posts.map((post, index) => (
-        <PostCard
-          key={post.id}
-          data={post}
-          priority={index === 0}
-          likeCount={counts?.[post.slug]}
-        />
-      ))}
+      <LikeCounts.Provider value={counts}>
+        {posts.map((post, index) => (
+          <PostCard key={post.id} data={post} priority={index === 0} />
+        ))}
+      </LikeCounts.Provider>
     </div>
   )
 }
