@@ -1,0 +1,45 @@
+name: Blog quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NOTION_CACHE_DIR: ${{ github.workspace }}/.playwright/notion-cache
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable && yarn install --immutable
+      - run: yarn playwright install --with-deps chromium
+      - name: Build with fixture posts
+        run: |
+          node --import tsx -e "require('./e2e/global-setup.ts').default()"
+          yarn build
+      - name: Run Lighthouse and axe locally
+        run: |
+          mkdir -p reports
+          yarn start -H 127.0.0.1 -p 3100 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3100/robots.txt
+          for route in home post-1; do
+            path=${route/home/}
+            npx --yes lighthouse@12.8.2 "http://127.0.0.1:3100/$path" --chrome-flags="--headless" --output=html --output-path="reports/$route.html" --only-categories=performance,accessibility,seo
+          done
+          node scripts/accessibility.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blog-quality
+          path: reports/

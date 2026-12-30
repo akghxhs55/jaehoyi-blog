@@ -4,6 +4,7 @@ import { describe, test } from "node:test"
 import { CONFIG } from "site.config"
 import PostCard from "../routes/Feed/PostList/PostCard"
 import Feed from "../routes/Feed"
+import { getFeedSlice } from "../routes/Feed/feedSlice"
 import {
   decodeHtmlAttribute,
   extractPostTitles,
@@ -27,7 +28,13 @@ const titles = (from: number, to: number) =>
   posts.slice(from, to).map((post) => post.title)
 
 const renderFeed = (query: Parameters<typeof renderWithApp>[1] = {}) =>
-  renderWithApp(<Feed posts={posts} allTags={["🏗️ Dev"]} />, query)
+  renderWithApp(
+    <Feed
+      {...getFeedSlice(posts, query)}
+      categories={{ All: posts.length }}
+      allTags={["🏗️ Dev"]}
+    />
+  )
 
 describe("feed pagination", () => {
   test("shows the first page by default", () => {
@@ -76,7 +83,7 @@ describe("feed query parameters", () => {
   })
 
   test("searches categories and exposes normal tag links", () => {
-    const html = renderFeed({q: "TECH"})
+    const html = renderFeed({ q: "TECH" })
     assert.deepEqual(extractPostTitles(html), ["Title 1"])
     assert.match(html, /href="\/tag\//)
   })

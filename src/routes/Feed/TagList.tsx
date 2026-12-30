@@ -94,7 +94,7 @@ const StyledWrapper = styled.div`
       font-size: 0.82rem;
       cursor: pointer;
       background-color: ${({ theme }) => theme.colors.surface0};
-      color: ${({ theme }) => theme.colors.subtext1};
+      color: ${({ theme }) => theme.colors.text};
       transition:
         background-color 0.15s ease,
         color 0.15s ease,
@@ -140,6 +140,9 @@ const StyledWrapper = styled.div`
       line-height: 1.25rem;
       color: ${({ theme }) => theme.colors.subtext1};
       flex-shrink: 0;
+      @media (pointer: coarse) {
+        padding-block: 0.9rem;
+      }
       cursor: pointer;
 
       :hover {

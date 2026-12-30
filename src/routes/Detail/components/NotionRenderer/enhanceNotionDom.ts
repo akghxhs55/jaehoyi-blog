@@ -91,4 +91,63 @@ export const showOriginalInZoom = async (event: Event) => {
 export const enhanceNotionDom = (root: HTMLElement) => {
   markScrollableCodeBlocks(root)
   initializeSpoilers(root)
+  root
+    .querySelectorAll<HTMLElement>("pre.notion-code:not(.language-mermaid)")
+    .forEach((pre) => {
+      if (pre.querySelector(".code-tools")) return
+      const code = pre.querySelector("code")
+      if (!code) return
+      const copy = pre.querySelector<HTMLElement>(".notion-code-copy-button")
+      if (copy) {
+        copy.setAttribute("aria-label", "Copy code")
+        if (copy.tagName !== "BUTTON") {
+          copy.tabIndex = 0
+          copy.setAttribute("role", "button")
+          copy.onkeydown = (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault()
+              copy.click()
+            }
+          }
+        }
+      }
+      const tools = document.createElement("div")
+      tools.className = "code-tools"
+      const name = document.createElement("span")
+      name.textContent =
+        [...pre.classList].find((c) => c.startsWith("language-"))?.slice(9) ||
+        "Code"
+      const wrap = document.createElement("button")
+      wrap.type = "button"
+      wrap.textContent = "Wrap"
+      wrap.setAttribute("aria-pressed", "false")
+      wrap.onclick = () => {
+        wrap.setAttribute(
+          "aria-pressed",
+          String(pre.classList.toggle("wrap-code"))
+        )
+        markScrollableCodeBlocks(root)
+      }
+      tools.append(name, wrap)
+      pre.prepend(tools)
+    })
+  root
+    .querySelectorAll<HTMLImageElement>("img.medium-zoom-image")
+    .forEach(enableImageKeyboard)
+}
+export const enableImageKeyboard = (image: HTMLImageElement) => {
+  if (!image.classList.contains("medium-zoom-image")) return
+  if (image.closest("a,button") || image.hasAttribute("tabindex")) return
+  image.tabIndex = 0
+  image.setAttribute("role", "button")
+  image.setAttribute(
+    "aria-label",
+    image.alt ? "Zoom: " + image.alt : "Zoom image"
+  )
+  image.onkeydown = (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      image.click()
+    }
+  }
 }

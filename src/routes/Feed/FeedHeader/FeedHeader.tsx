@@ -1,16 +1,15 @@
 import CategorySelect from "./CategorySelect"
 import OrderButtons from "./OrderButtons"
 import styled from "@emotion/styled"
-import { TPost } from "src/types"
 
 type Props = {
-  posts: TPost[]
+  categories: Record<string, number>
 }
 
-const FeedHeader: React.FC<Props> = ({ posts }) => {
+const FeedHeader: React.FC<Props> = ({ categories }) => {
   return (
     <StyledWrapper>
-      <CategorySelect posts={posts} />
+      <CategorySelect categories={categories} />
       <OrderButtons />
     </StyledWrapper>
   )

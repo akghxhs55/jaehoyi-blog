@@ -81,6 +81,7 @@ const DetailPage = () => {
         date={toIsoDate(getPostDate(post))}
         modifiedDate={toIsoDate(getPostModifiedDate(post))}
         image={getShareImage(post)}
+        slug={post.slug}
         description={post.summary || post.excerpt || CONFIG.blog.description}
         type={post.type[0]}
         tags={post.tags}

@@ -80,19 +80,22 @@ describe("home and list pages", () => {
     assert.equal(time, revalidate)
   })
 
-  test("list pages keep every post for client pagination", async () => {
+  test("list pages send only the current slice", async () => {
+    state.posts = Array.from({ length: CONFIG.postsPerPage + 1 }, (_, i) =>
+      makePost({ slug: String(i) })
+    )
     const { props } = await staticProps(await pages.list(), { page: "2" })
-
-    assert.deepEqual(postSlugs(props), ["dev", "game"])
+    assert.deepEqual(postSlugs(props), [String(CONFIG.postsPerPage)])
+    assert.equal(props.posts[0].status, undefined)
     assert.equal(props.currentPage, 2)
   })
 
-  test("list pages pre-generate the first five pages", async () => {
+  test("only pre-generate existing pages", async () => {
     const { paths, fallback } = await staticPaths(await pages.list())
 
     assert.deepEqual(
       paths.map((path: { params: { page: string } }) => path.params.page),
-      ["1", "2", "3", "4", "5"]
+      ["1"]
     )
     assert.equal(fallback, "blocking")
   })
@@ -114,7 +117,8 @@ describe("tag pages", () => {
     assert.deepEqual(postSlugs(props), ["dev"])
     assert.equal(props.tag, "🏗️ Dev")
     assert.equal(props.currentPage, 1)
-    assert.deepEqual(postSlugs({ posts: props.categoryPosts }), ["dev", "game"])
+    assert.equal(props.categories.Tech, 1)
+    assert.equal(props.categories["일상"], 1)
   })
 
   test("do not exist for unknown or hidden tags", async () => {
@@ -131,14 +135,11 @@ describe("tag pages", () => {
     assert.equal(fallback, "blocking")
   })
 
-  test("paged routes keep the page number", async () => {
-    const { props } = await staticProps(await pages.tagList(), {
-      tag: "Shared",
-      page: "2",
-    })
-
-    assert.deepEqual(postSlugs(props), ["dev", "game"])
-    assert.equal(props.currentPage, 2)
+  test("rejects pages beyond the available posts", async () => {
+    assert.deepEqual(
+      await staticProps(await pages.tagList(), { tag: "Shared", page: "2" }),
+      notFound
+    )
   })
 
   test("paged routes reject bad pages and unknown tags", async () => {
@@ -184,19 +185,21 @@ describe("category pages", () => {
     const { paths } = await staticPaths(await pages.category())
 
     assert.deepEqual(
-      paths.map((path: { params: { category: string } }) => path.params.category).sort(),
+      paths
+        .map((path: { params: { category: string } }) => path.params.category)
+        .sort(),
       ["Tech", "일상"].sort()
     )
   })
 
-  test("paged routes keep the page number", async () => {
-    const { props } = await staticProps(await pages.categoryList(), {
-      category: "Tech",
-      page: "3",
-    })
-
-    assert.deepEqual(postSlugs(props), ["dev"])
-    assert.equal(props.currentPage, 3)
+  test("rejects pages beyond the available posts", async () => {
+    assert.deepEqual(
+      await staticProps(await pages.categoryList(), {
+        category: "Tech",
+        page: "3",
+      }),
+      notFound
+    )
   })
 
   test("paged routes reject bad pages and unknown categories", async () => {
@@ -242,9 +245,11 @@ describe("detail pages", () => {
   })
 
   test("recommend public matching posts without extra Notion reads", async () => {
-    state.posts.push(makePost({slug:"secret", tags:["Shared"],status:["PublicOnDetail"]}))
+    state.posts.push(
+      makePost({ slug: "secret", tags: ["Shared"], status: ["PublicOnDetail"] })
+    )
     assert.deepEqual((await detailData("dev")).related, [
-      {slug:"game",title:state.posts[1].title}
+      { slug: "game", title: state.posts[1].title },
     ])
     assert.deepEqual(state.recordMapRequests, ["dev"])
   })

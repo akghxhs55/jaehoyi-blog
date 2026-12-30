@@ -1,4 +1,5 @@
 import styled from "@emotion/styled"
+import { useBlurPreview } from "src/hooks/useBlurPreview"
 import Image from "next/image"
 import Link from "next/link"
 import { AiOutlineHeart } from "react-icons/ai"
@@ -8,10 +9,10 @@ import { formatDate } from "src/libs/utils"
 import { getPostDate, toIsoDate } from "src/libs/utils/notion/postDate"
 import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import { surfaceColor } from "src/styles"
-import { TPost } from "src/types"
+import type { FeedSlice } from "../feedSlice"
 
 type Props = {
-  data: TPost
+  data: FeedSlice["posts"][number]
   priority?: boolean
   likeCount?: number
 }
@@ -22,6 +23,7 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
     ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
+  const previewRef = useBlurPreview(thumbnailUrl)
   return (
     <StyledWrapper>
       <article>
@@ -33,6 +35,7 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
         {thumbnailUrl && (
           <div className="thumbnail">
             <Image
+              ref={previewRef}
               src={thumbnailUrl}
               fill
               alt=""

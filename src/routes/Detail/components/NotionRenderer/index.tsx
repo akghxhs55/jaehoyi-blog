@@ -1,7 +1,14 @@
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { ExtendedRecordMap } from "notion-types"
-import { FC, MouseEvent, TransitionEvent, useEffect, useMemo, useRef } from "react"
+import {
+  FC,
+  MouseEvent,
+  TransitionEvent,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react"
 import useScheme from "src/hooks/useScheme"
 import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
 import {
@@ -29,7 +36,8 @@ const _NotionRenderer = dynamic(
 )
 
 const Code = dynamic(
-  () => import("react-notion-x/build/third-party/code").then(async (m) => m.Code),
+  () =>
+    import("react-notion-x/build/third-party/code").then(async (m) => m.Code),
   { ssr: false }
 )
 
@@ -72,7 +80,12 @@ const markCodeCopied = (event: MouseEvent) => {
   if (!(event.target instanceof Element)) return
 
   const button = event.target.closest<HTMLElement>(".notion-code-copy-button")
-  if (button) button.dataset.copied = "true"
+  if (button) {
+    button.dataset.copied = "true"
+    setTimeout(() => {
+      delete button.dataset.copied
+    }, 1800)
+  }
 }
 
 /** Resets the copied state once the copy button has faded out. */

@@ -8,7 +8,7 @@ type Props = FeedPageProps & {
   currentPage: number
 }
 
-const PaginatedPage: NextPage<Props> = ({ posts, currentPage, allTags }) => (
+const PaginatedPage: NextPage<Props> = ({ currentPage, ...props }) => (
   <>
     <MetaConfig
       title={
@@ -19,15 +19,18 @@ const PaginatedPage: NextPage<Props> = ({ posts, currentPage, allTags }) => (
       }
       description={CONFIG.blog.description}
       type="Website"
-      url={currentPage === 1 ? CONFIG.link : `${CONFIG.link}/page/${currentPage}`}
+      url={
+        currentPage === 1 ? CONFIG.link : `${CONFIG.link}/page/${currentPage}`
+      }
     />
-    <Feed posts={posts} allTags={allTags} />
+    <Feed currentPage={currentPage} {...props} />
   </>
 )
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  // Pre-generate first 5 pages; rest will be generated on-demand (blocking)
-  const paths = Array.from({ length: 5 }, (_, i) => ({
+  const first = await getListFeedProps({ page: "1" })
+  const count = "props" in first ? (await first.props).totalPages : 0
+  const paths = Array.from({ length: Math.min(5, count) }, (_, i) => ({
     params: { page: String(i + 1) },
   }))
   return { paths, fallback: "blocking" }

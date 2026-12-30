@@ -53,9 +53,10 @@ describe("buildJsonLd", () => {
 
   test("puts the category between the home page and the post", () => {
     const items = (props: MetaConfigProps) =>
-      find(props, "BreadcrumbList").itemListElement.map(
-        (entry: Schema) => [entry.position, entry.item]
-      )
+      find(props, "BreadcrumbList").itemListElement.map((entry: Schema) => [
+        entry.position,
+        entry.item,
+      ])
 
     assert.deepEqual(items(post), [
       [1, `${CONFIG.link}/`],
@@ -68,12 +69,14 @@ describe("buildJsonLd", () => {
     ])
   })
 
+  test("prefers a thumbnail over the generated card", () => {
+    const [image] = find({ ...post, image: "/cover.png" }, "BlogPosting").image
+    assert.equal(image, CONFIG.link + "/cover.png")
+  })
+
   test("falls back to a generated image of the title", () => {
     const [image] = find({ ...post, title: "한글 제목" }, "BlogPosting").image
 
-    assert.equal(
-      image,
-      `${CONFIG.ogImageGenerateURL}/${encodeURIComponent("한글 제목")}.png`
-    )
+    assert.equal(image, `${CONFIG.link}/og/card?slug=hello`)
   })
 })

@@ -13,6 +13,7 @@ export type MetaConfigProps = {
   modifiedDate?: string
   /** Defaults to a generated image of the title. */
   image?: string
+  slug?: string
   url: string
   tags?: string[]
   /** Must have a category page: it is linked from the breadcrumb. */
@@ -30,10 +31,15 @@ const ensureAbsoluteUrl = (pathOrUrl?: string) => {
 }
 
 // Social cards need a raster image, which the profile image may not be.
-const getShareImageUrl = ({ image, title }: MetaConfigProps) => {
+const getShareImageUrl = ({ image, url, type, slug }: MetaConfigProps) => {
   if (image) return ensureAbsoluteUrl(image)
-  if (!CONFIG.ogImageGenerateURL) return undefined
-  return `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(title)}.png`
+  const card = new URL("/og/card", CONFIG.link)
+  if (type !== "Website")
+    card.searchParams.set(
+      "slug",
+      slug ?? new URL(url, CONFIG.link).pathname.slice(1)
+    )
+  return card.href
 }
 
 const siteUrl = `${CONFIG.link}/`
@@ -174,7 +180,10 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta property="og:locale" content={CONFIG.lang.replace("-", "_")} />
       {imageUrl && <meta property="og:image" content={imageUrl} />}
       {imageUrl && !props.image && (
-        <meta property="og:image:alt" content={props.title} />
+        <meta
+          property="og:image:alt"
+          content={props.type === "Website" ? CONFIG.blog.title : props.title}
+        />
       )}
       {/* twitter */}
       <meta name="twitter:title" content={props.title} />
@@ -185,7 +194,10 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       />
       {imageUrl && <meta name="twitter:image" content={imageUrl} />}
       {imageUrl && !props.image && (
-        <meta name="twitter:image:alt" content={props.title} />
+        <meta
+          name="twitter:image:alt"
+          content={props.type === "Website" ? CONFIG.blog.title : props.title}
+        />
       )}
       {/* post */}
       {isArticle(props.type) && (

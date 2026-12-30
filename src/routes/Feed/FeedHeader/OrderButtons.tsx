@@ -38,6 +38,11 @@ const StyledWrapper = styled.div`
   font-size: 0.875rem;
   line-height: 1.25rem;
   a {
+    @media (pointer: coarse) {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
     padding: 0.55rem 0.65rem;
     border-radius: 0.65rem;
     cursor: pointer;

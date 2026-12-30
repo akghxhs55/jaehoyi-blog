@@ -5,7 +5,7 @@ module.exports = {
     qualities: [70, 75],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     deviceSizes: [360, 480, 640, 768, 960, 1120, 1280],
-    imageSizes: [96, 128, 256, 384],
+    imageSizes: [16, 96, 128, 256, 384],
     localPatterns: [
       {
         pathname: "/api/notion-image",
@@ -35,6 +35,8 @@ module.exports = {
     "react-notion-x",
   ],
   experimental: {
+    scrollRestoration: true,
+    globalNotFound: true,
     staticGenerationRetryCount: 3,
     staticGenerationMaxConcurrency: 1,
     staticGenerationMinPagesPerWorker: 1000,
@@ -67,13 +69,15 @@ module.exports = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      // Static feed HTML is generated without the visitor's query string.
+      // Match query parameters on list URLs only, never the dynamic path terms.
       ...["/", "/page/:page", "/tag/:term", "/category/:term",
-        "/tag/:term/page/:page", "/category/:term/page/:page"].map((source) => ({
-        source,
-        has: [{ type: "query", key: "q" }],
-        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
-      })),
+        "/tag/:term/page/:page", "/category/:term/page/:page"].flatMap(source =>
+        ["q","order","tag","category","tagMode"].map(key => ({
+          source,
+          has: [{ type:"query", key }],
+          headers: [{ key:"X-Robots-Tag",value:"noindex, follow" }],
+        }))
+      ),
     ]
   },
 };

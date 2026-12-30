@@ -23,10 +23,8 @@ type Props = TermFeedPageProps & {
 const TermFeedPage: React.FC<Props> = ({
   kind,
   term,
-  posts,
-  allTags,
-  categoryPosts,
   currentPage,
+  ...props
 }) => {
   const { label, describe } = COPY[kind]
   const isFirstPage = currentPage === 1
@@ -42,9 +40,8 @@ const TermFeedPage: React.FC<Props> = ({
         url={`${CONFIG.link}${basePath}${isFirstPage ? "" : `/page/${currentPage}`}`}
       />
       <Feed
-        posts={posts}
-        allTags={allTags}
-        categoryPosts={categoryPosts}
+        {...props}
+        currentPage={currentPage}
         heading={`${term} ${label} 글`}
       />
     </>

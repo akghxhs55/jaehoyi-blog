@@ -1,7 +1,7 @@
 import { TPost } from "src/types"
 
 /** The date a post is published under: its Notion date, else its creation time. */
-export const getPostDate = (post: TPost) =>
+export const getPostDate = (post: Pick<TPost, "date" | "createdTime">) =>
   post.date?.start_date || post.createdTime
 
 /** The last Notion edit, unless the post is published under a later date. */

@@ -5,21 +5,15 @@ import { MdExpandMore } from "react-icons/md"
 import { DEFAULT_CATEGORY } from "src/constants"
 import useDropdown from "src/hooks/useDropdown"
 import { getFeedHref } from "src/libs/utils/feedUrl"
-import { getAllSelectItemsFromPosts } from "src/libs/utils/notion"
-import { TPost } from "src/types"
 
 type Props = {
-  posts: TPost[]
+  categories: Record<string, number>
 }
 
-const CategorySelect: React.FC<Props> = ({ posts }) => {
+const CategorySelect: React.FC<Props> = ({ categories }) => {
   const router = useRouter()
   const [dropdownRef, opened, handleOpen] = useDropdown()
 
-  const categories = {
-    [DEFAULT_CATEGORY]: posts.length,
-    ...getAllSelectItemsFromPosts("category", posts),
-  }
   const currentCategory = `${router.query.category || DEFAULT_CATEGORY}`
 
   const getCategoryHref = (category: string) =>

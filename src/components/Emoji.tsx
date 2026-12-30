@@ -1,21 +1,18 @@
-import React, { ReactNode } from "react"
-import { Noto_Color_Emoji } from "next/font/google"
-
-const notoColorEmoji = Noto_Color_Emoji({
-  weight: ["400"],
-  subsets: ["emoji"],
-  fallback: ["Apple Color Emoji"],
-})
+import type { ReactNode } from "react"
 
 type Props = {
   className?: string
   children?: ReactNode
 }
 
-export const Emoji = ({ className, children }: Props) => {
-  return (
-    <span className={className} css={[notoColorEmoji.style]}>
-      {children}
-    </span>
-  )
-}
+export const Emoji = ({ className, children }: Props) => (
+  <span
+    className={className}
+    css={{
+      fontFamily:
+        '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", emoji, sans-serif',
+    }}
+  >
+    {children}
+  </span>
+)

@@ -1,5 +1,5 @@
 import { Global as _Global, css, useTheme } from "@emotion/react"
-import { pretendard } from "src/assets"
+import { pretendard, hangul, extended } from "src/assets"
 import { withAlpha } from "src/styles"
 import { respondMobile } from "src/styles/media"
 
@@ -10,9 +10,11 @@ export const Global = () => {
     <_Global
       styles={css`
         @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after {
+          *,
+          *::before,
+          *::after {
             transition-duration: 0s !important;
-            animation-duration: .01ms !important;
+            animation-duration: 0.01ms !important;
             animation-iteration-count: 1 !important;
             scroll-behavior: auto !important;
           }
@@ -28,7 +30,9 @@ export const Global = () => {
           padding: 0;
           color: ${theme.colors.text};
           background-color: ${theme.colors.mantle};
-          font-family: ${pretendard.style.fontFamily};
+          font-family:
+            ${pretendard.style.fontFamily}, ${hangul.style.fontFamily},
+            ${extended.style.fontFamily}, sans-serif;
           font-weight: ${pretendard.style.fontWeight};
           font-style: ${pretendard.style.fontStyle};
           line-height: 1.65;
@@ -120,6 +124,31 @@ export const Global = () => {
           border-radius: 2px;
         }
 
+        body:has(dialog[open]) {
+          overflow: hidden;
+        }
+        body .medium-zoom-overlay,
+        body .medium-zoom-image--opened {
+          z-index: 1000;
+        }
+        @media (pointer: coarse) {
+          body > div > header button,
+          body > div > header a,
+          main article a[href^="/tag/"],
+          main article a[href^="/category/"] {
+            position: relative;
+          }
+          body > div > header button::before,
+          body > div > header a::before,
+          main article a[href^="/tag/"]::before,
+          main article a[href^="/category/"]::before {
+            content: "";
+            position: absolute;
+            inset: 50% 0 auto;
+            transform: translateY(-50%);
+            min-height: 40px;
+          }
+        }
         ${respondMobile} {
           html {
             font-size: 14px;

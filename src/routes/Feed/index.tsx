@@ -3,13 +3,13 @@ import Head from "next/head"
 import { useRouter } from "next/router"
 import { CONFIG } from "site.config"
 import Pagination from "src/components/Pagination"
-import { DEFAULT_CATEGORY } from "src/constants"
+import { useQuery } from "@tanstack/react-query"
 import { getFeedHref } from "src/libs/utils/feedUrl"
-import { paginate, parsePage } from "src/libs/utils/pagination"
-import { TPost } from "src/types"
+import type { FeedPageProps } from "./feedData"
+import type { FeedSlice } from "./feedSlice"
 import ContactCard from "./ContactCard"
 import { FeedHeader } from "./FeedHeader"
-import { filterFeedPosts } from "./filterFeedPosts"
+
 import Footer from "./Footer"
 import PostList from "./PostList"
 import ProfileCard from "./ProfileCard"
@@ -19,42 +19,55 @@ import useTagMode from "./useTagMode"
 
 const HEADER_HEIGHT = 73
 
-type Props = {
-  posts: TPost[]
-  allTags: string[]
-  categoryPosts?: TPost[]
-  /** The page's main heading, which only screen readers and crawlers see. */
-  heading?: string
-}
+type Props = FeedPageProps & { heading?: string }
 
 const Feed: React.FC<Props> = ({
-  posts,
   allTags,
-  categoryPosts = posts,
+  categories,
   heading = CONFIG.blog.title,
+  ...initial
 }) => {
   const router = useRouter()
-  const { tag, category, order } = router.query
+  const { tag, category, order, page } = router.query
   const q = typeof router.query.q === "string" ? router.query.q : ""
   const [tagMode, toggleTagMode] = useTagMode()
-
-  const matches = filterFeedPosts({
-    posts,
+  // A canonical route already contains its own page. Only request extra data
+  // for filters or sorting that cannot be pre-rendered.
+  const filtered = Boolean(
+    q ||
+    order === "asc" ||
+    (tag && !router.pathname.startsWith("/tag/")) ||
+    (category && !router.pathname.startsWith("/category/"))
+  )
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries({
     q,
     tag,
-    category: typeof category === "string" ? category : DEFAULT_CATEGORY,
-    order: order === "asc" ? "asc" : "desc",
+    category,
+    order,
+    page,
     tagMode,
+  })) {
+    for (const item of [value ?? []].flat()) if (item) params.append(key, item)
+  }
+  const url = "/api/feed?" + params
+  const { data, isPending, isError } = useQuery<FeedSlice>({
+    queryKey: ["feed", url],
+    enabled: filtered,
+    staleTime: 60000,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(url, { signal })
+      if (!response.ok) throw new Error("Could not load posts")
+      return response.json()
+    },
   })
-  const {
-    items: visiblePosts,
-    currentPage,
-    totalPages,
-  } = paginate(matches, parsePage(router.query.page) ?? 1)
+  const { posts, currentPage, totalPages, count } =
+    filtered && data ? data : initial
 
   return (
     <>
-      {q && (
+      {filtered && (
         <Head>
           <meta name="robots" content="noindex,follow" />
         </Head>
@@ -66,23 +79,41 @@ const Feed: React.FC<Props> = ({
             height: `calc(100vh - ${HEADER_HEIGHT}px)`,
           }}
         >
-          <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />
+          <TagList
+            allTags={allTags}
+            tagMode={tagMode}
+            onToggleTagMode={toggleTagMode}
+          />
         </div>
         <div className="mid">
           <h1 className="heading">{heading}</h1>
           <SearchInput
             query={q}
-            count={matches.length}
+            count={filtered && !data ? undefined : count}
             onSearch={(value) =>
-              router.push(getFeedHref({ ...router.query, q: value || undefined }))
+              router.push(
+                getFeedHref({ ...router.query, q: value || undefined })
+              )
             }
           />
           <div className="tags">
-            <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />
+            <TagList
+              allTags={allTags}
+              tagMode={tagMode}
+              onToggleTagMode={toggleTagMode}
+            />
           </div>
-          <FeedHeader posts={categoryPosts} />
-          <PostList posts={visiblePosts} />
-          <Pagination currentPage={currentPage} totalPages={totalPages} />
+          <FeedHeader categories={categories} />
+          {filtered && isError ? (
+            <p role="alert">Could not load posts. Try again.</p>
+          ) : filtered && isPending ? (
+            <p>Loading posts…</p>
+          ) : (
+            <>
+              <PostList posts={posts} />
+              <Pagination currentPage={currentPage} totalPages={totalPages} />
+            </>
+          )}
           <div className="footer">
             <Footer />
           </div>

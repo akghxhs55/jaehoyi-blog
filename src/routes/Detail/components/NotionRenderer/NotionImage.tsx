@@ -1,3 +1,5 @@
+import { useBlurPreview } from "src/hooks/useBlurPreview"
+import { enableImageKeyboard } from "./enhanceNotionDom"
 import { getImageProps } from "next/image"
 import type { ImageProps } from "next/image"
 import type { SyntheticEvent } from "react"
@@ -30,6 +32,7 @@ const NotionImage = ({
   width,
 }: ImageProps) => {
   const source = typeof src === "string" ? src : ""
+  const previewRef = useBlurPreview(source)
   const optimized = OPTIMIZE_PARAM.test(source)
     ? getImageProps({
         alt,
@@ -43,13 +46,17 @@ const NotionImage = ({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={previewRef}
       alt={alt}
       className={className}
       data-original-src={optimized && source.replace(OPTIMIZE_PARAM, "")}
       height={height}
       loading={loading === "eager" ? "eager" : "lazy"}
       onError={showOriginalImage}
-      onLoad={onLoad}
+      onLoad={(event) => {
+        onLoad?.(event)
+        enableImageKeyboard(event.currentTarget)
+      }}
       sizes={optimized?.sizes}
       srcSet={optimized?.srcSet}
       src={optimized?.src ?? source}

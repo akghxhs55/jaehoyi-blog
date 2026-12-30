@@ -83,7 +83,12 @@ export const makeRecordMap = (post: TPost, index: number) => {
       [secondHeader]: block(secondHeader, "header", {
         title: [["Second section"]],
       }),
-      [outro]: paragraph(outro, "The end"),
+      [outro]: index === 6
+        ? block(outro, "image", {
+            source: [["attachment:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:sample.png"]],
+            caption: [["A sample image"]],
+          }, { format: { block_aspect_ratio: 1, block_width: 600 } })
+        : paragraph(outro, "The end"),
     },
     collection: {},
     collection_view: {},

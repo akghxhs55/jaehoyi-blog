@@ -32,11 +32,16 @@ const Pagination = ({ totalPages, currentPage }: Props) => {
     disabled: boolean,
     href: string,
     label: string,
-    iconPath: string,
+    iconPath: string
   ) => {
     const content = (
       <>
-        <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <svg
+          className="icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
           <path d={iconPath} fill="currentColor" />
         </svg>
         <span className="sr-only">{label}</span>
@@ -45,7 +50,12 @@ const Pagination = ({ totalPages, currentPage }: Props) => {
 
     if (disabled) {
       return (
-        <span className="move" aria-disabled="true" aria-label={label} title={label}>
+        <span
+          className="move"
+          aria-disabled="true"
+          aria-label={label}
+          title={label}
+        >
           {content}
         </span>
       )
@@ -65,18 +75,18 @@ const Pagination = ({ totalPages, currentPage }: Props) => {
           isFirstPage,
           getPageLink(1),
           "First page",
-          "M11.5 12L18 5.5v13L11.5 12zM6 12l6.5-6.5v13L6 12z",
+          "M11.5 12L18 5.5v13L11.5 12zM6 12l6.5-6.5v13L6 12z"
         )}
 
         {renderMove(
           isFirstPage,
           getPageLink(currentPage - 1),
           "Previous page",
-          "M9.5 12L16 5.5v13L9.5 12z",
+          "M9.5 12L16 5.5v13L9.5 12z"
         )}
 
         {/* Page Numbers */}
-        <div className="page-numbers" role="list">
+        <div className="page-numbers">
           {pages.map((page) => (
             <Link
               key={page}
@@ -94,19 +104,22 @@ const Pagination = ({ totalPages, currentPage }: Props) => {
           isLastPage,
           getPageLink(currentPage + 1),
           "Next page",
-          "M14.5 12L8 5.5v13L14.5 12z",
+          "M14.5 12L8 5.5v13L14.5 12z"
         )}
 
         {renderMove(
           isLastPage,
           getPageLink(totalPages),
           "Last page",
-          "M12.5 12L6 5.5v13L12.5 12zM18 12l-6.5-6.5v13L18 12z",
+          "M12.5 12L6 5.5v13L12.5 12zM18 12l-6.5-6.5v13L18 12z"
         )}
       </div>
 
       {/* Total pages indicator (placed below the buttons) */}
-      <span className="total" aria-label={`Page ${currentPage} of ${totalPages} total pages`}>
+      <span
+        className="total"
+        aria-label={`Page ${currentPage} of ${totalPages} total pages`}
+      >
         Page {currentPage} / {totalPages}
       </span>
     </StyledWrapper>
@@ -146,7 +159,11 @@ const StyledWrapper = styled.div`
     color: ${({ theme }) => theme.colors.subtext1};
     box-sizing: border-box;
     text-decoration: none;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      box-shadow 120ms ease;
     flex: 0 0 auto; /* prevent shrinking within scroll container */
 
     &:hover:not([aria-disabled="true"]) {
@@ -186,10 +203,14 @@ const StyledWrapper = styled.div`
     color: ${({ theme }) => theme.colors.subtext1};
     box-sizing: border-box;
     font-variant-numeric: tabular-nums;
-    -moz-font-feature-settings: 'tnum';
-    -webkit-font-feature-settings: 'tnum';
-    font-feature-settings: 'tnum';
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    -moz-font-feature-settings: "tnum";
+    -webkit-font-feature-settings: "tnum";
+    font-feature-settings: "tnum";
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      box-shadow 120ms ease;
     flex: 0 0 auto; /* prevent shrinking within scroll container */
     text-decoration: none;
 
@@ -248,14 +269,17 @@ const StyledWrapper = styled.div`
 
     .move {
       width: 36px;
-      height: 36px;
+      height: 44px;
 
-      .icon { width: 16px; height: 16px; }
+      .icon {
+        width: 16px;
+        height: 16px;
+      }
     }
 
     .page-number {
       min-width: 36px;
-      height: 36px;
+      height: 44px;
       font-size: 0.9rem;
       padding: 0 10px;
     }

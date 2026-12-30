@@ -4876,6 +4876,7 @@ __metadata:
     "@types/rss": "npm:^0.0.32"
     "@upstash/redis": "npm:^1.41.1"
     "@vercel/analytics": "npm:^2.0.1"
+    axe-core: "npm:^4.10.0"
     cookies-next: "npm:^6.2.0"
     dotenv: "npm:^18.0.10"
     eslint: "npm:^10.16.0"

@@ -4,23 +4,6 @@ import useScheme from "src/hooks/useScheme"
 import { getCodeLanguages } from "src/libs/utils/notion/getCodeLanguages"
 import { colors } from "src/styles"
 
-const POLL_INTERVAL_MS = 100
-const POLL_TIMEOUT_MS = 5000
-
-/** Code blocks mount after hydration, so wait for them to reach the DOM. */
-const waitForMermaidBlocks = async (isCanceled: () => boolean) => {
-  const startedAt = Date.now()
-
-  while (!isCanceled() && Date.now() - startedAt < POLL_TIMEOUT_MS) {
-    const blocks = document.querySelectorAll<HTMLElement>("pre.language-mermaid")
-    if (blocks.length > 0) return Array.from(blocks)
-
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
-  }
-
-  return []
-}
-
 const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
   const [scheme] = useScheme()
   const hasMermaid = useMemo(
@@ -32,13 +15,10 @@ const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
     if (!hasMermaid) return
 
     let canceled = false
-    const isCanceled = () => canceled
 
-    const renderDiagrams = async () => {
-      const blocks = await waitForMermaidBlocks(isCanceled)
-      if (blocks.length === 0) return
-
+    const renderDiagram = async (block: HTMLElement, index: number) => {
       const { default: mermaid } = await import("mermaid")
+      if (canceled || !block.isConnected) return
       const palette = colors[scheme]
       mermaid.initialize({
         startOnLoad: false,
@@ -60,33 +40,58 @@ const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
         },
       })
 
-      await Promise.all(
-        blocks.map(async (block, index) => {
-          // Rendering replaces the source, so keep it for later scheme changes.
-          const isRerender = block.dataset.mermaidSource !== undefined
-          const source = block.dataset.mermaidSource ?? block.textContent ?? ""
-          block.dataset.mermaidSource = source
+      // Rendering replaces the source, so keep it for later scheme changes.
+      const isRerender = block.dataset.mermaidSource !== undefined
+      const source = block.dataset.mermaidSource ?? block.textContent ?? ""
+      block.dataset.mermaidSource = source
 
-          const { svg } = await mermaid.render(`mermaid-${index}`, source)
-          if (canceled) return
+      const { svg } = await mermaid.render(`mermaid-${index}`, source)
+      if (canceled) return
 
-          block.innerHTML = svg
-          if (isRerender && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            block.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: 300,
-              easing: "ease-in-out",
-            })
-          }
+      block.innerHTML = svg
+      if (
+        isRerender &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        block.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 300,
+          easing: "ease-in-out",
         })
-      )
+      }
     }
-
-    renderDiagrams().catch((error) => console.warn(error))
-
+    let index = 0
+    const visible = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          visible.unobserve(entry.target)
+          renderDiagram(entry.target as HTMLElement, index++).catch(
+            console.warn
+          )
+        }
+      },
+      { rootMargin: "300px" }
+    )
+    // Code components can mount independently after hydration.
+    const seen = new WeakSet<Element>()
+    const watch = () => {
+      document.querySelectorAll("pre.language-mermaid").forEach((block) => {
+        if (seen.has(block)) return
+        seen.add(block)
+        visible.observe(block)
+      })
+    }
+    const observer = new MutationObserver(watch)
+    observer.observe(document.querySelector("main") ?? document.body, {
+      childList: true,
+      subtree: true,
+    })
+    watch()
     return () => {
       canceled = true
+      visible.disconnect()
+      observer.disconnect()
     }
   }, [hasMermaid, postId, scheme])
 }
-
 export default useMermaidEffect

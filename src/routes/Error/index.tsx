@@ -1,48 +1,44 @@
-import styled from "@emotion/styled"
-import { Emoji } from "src/components/Emoji"
+/** @jsxImportSource react */
+import Link from "next/link"
 
-const CustomError: React.FC = () => {
+// Plain HTML keeps search available even when a route cannot hydrate.
+export default function CustomError() {
   return (
-    <StyledWrapper>
-      <div className="wrapper">
-        <div className="top">
-          <div>4</div>
-          <Emoji>🤔</Emoji>
-          <div>4</div>
-        </div>
-        <div className="text">Post not found</div>
-      </div>
-    </StyledWrapper>
+    <section className="missing-page">
+      <style>{`
+      .missing-page{margin:10vh auto;max-width:32rem;padding:2rem;text-align:center;font-family:system-ui,sans-serif;color:inherit}
+      .missing-page strong{font-size:5rem;letter-spacing:-.07em}
+      .missing-page h1{font-size:1.55rem;font-weight:700;line-height:1.3;margin:.5rem 0 2rem}
+      .missing-page form{display:flex;align-items:center;gap:.5rem;margin-bottom:2rem;padding:.3rem .3rem .3rem 1rem;background:rgba(128,128,164,.13);border-radius:1rem}
+      .missing-page input[type="search"]{min-width:0;min-height:44px;flex:1;background:none;border:0;color:inherit;font:inherit;font-size:16px}
+      .missing-page input::placeholder{color:inherit;opacity:.85}
+      .missing-page button{border:none;color:inherit;background:rgba(128,128,164,.2);border-radius:.75rem;padding:0 .9rem;min-height:44px;font:inherit;cursor:pointer}
+      .missing-page a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+    `}</style>
+      <strong>404</strong>
+      <h1>Page not found</h1>
+      <form role="search" action="/" method="get">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="M15 15l6 6" />
+        </svg>
+        <input
+          type="search"
+          name="q"
+          aria-label="Search posts"
+          placeholder="Search Posts..."
+        />
+        <button type="submit">Search</button>
+      </form>
+      <Link href="/">Back to home</Link>
+    </section>
   )
 }
-
-export default CustomError
-
-const StyledWrapper = styled.div`
-  margin: 0 auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-  padding-top: 3rem;
-  padding-bottom: 3rem;
-  border-radius: 1.5rem;
-  max-width: 56rem;
-  .wrapper {
-    display: flex;
-    padding-top: 5rem;
-    padding-bottom: 5rem;
-    flex-direction: column;
-    gap: 2.5rem;
-    align-items: center;
-    > .top {
-      display: flex;
-      align-items: center;
-      font-size: 3.75rem;
-      line-height: 1;
-    }
-    > .text {
-      font-size: 1.875rem;
-      line-height: 2.25rem;
-      color: ${({ theme }) => theme.colors.subtext1};
-    }
-  }
-`

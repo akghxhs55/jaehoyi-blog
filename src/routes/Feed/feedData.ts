@@ -4,22 +4,20 @@ import { getPosts } from "src/apis"
 import { firstParam } from "src/libs/utils"
 import {
   filterPosts,
+  getAllSelectItemsFromPosts,
   getTopSelectItems,
 } from "src/libs/utils/notion"
 import { parsePage } from "src/libs/utils/pagination"
-import { TPost } from "src/types"
+import { getFeedSlice, FeedSlice } from "./feedSlice"
+import { DEFAULT_CATEGORY } from "src/constants"
 
 export type FeedTermKind = "tag" | "category"
 
-export type FeedPageProps = {
-  posts: TPost[]
+export type FeedPageProps = FeedSlice & {
   allTags: string[]
+  categories: Record<string, number>
 }
-
-export type TermFeedPageProps = FeedPageProps & {
-  currentPage: number
-  categoryPosts: TPost[]
-}
+export type TermFeedPageProps = FeedPageProps
 
 type RouteParams = NodeJS.Dict<string | string[]>
 
@@ -35,26 +33,28 @@ const loadVisiblePosts = async () => {
 
   return {
     posts,
-    allTags: Array.from(new Set(posts.flatMap((post) => post.tags ?? []))),
+    metadata: {
+      categories: {
+        [DEFAULT_CATEGORY]: posts.length,
+        ...getAllSelectItemsFromPosts("category", posts),
+      },
+      allTags: Array.from(new Set(posts.flatMap((post) => post.tags ?? []))),
+    },
   }
 }
 
-export const getHomeFeedProps = async (): Promise<
-  GetStaticPropsResult<FeedPageProps>
-> => ({
-  props: await loadVisiblePosts(),
-  revalidate: CONFIG.revalidateTime,
-})
+export const getHomeFeedProps = () => getListFeedProps({ page: "1" })
 
-/** Paginates on the client, so any page number is served with every post. */
 export const getListFeedProps = async (
   params?: RouteParams
-): Promise<GetStaticPropsResult<FeedPageProps & { currentPage: number }>> => {
-  const currentPage = parsePage(params?.page)
-  if (currentPage === null) return notFoundResult
-
+): Promise<GetStaticPropsResult<FeedPageProps>> => {
+  const page = parsePage(params?.page)
+  if (page === null) return notFoundResult
+  const { posts, metadata } = await loadVisiblePosts()
+  const slice = getFeedSlice(posts, { page: String(page) })
+  if (page > slice.totalPages) return notFoundResult
   return {
-    props: { ...(await loadVisiblePosts()), currentPage },
+    props: { ...slice, ...metadata },
     revalidate: CONFIG.revalidateTime,
   }
 }
@@ -67,18 +67,17 @@ export const getTermFeedProps = async <Kind extends FeedTermKind>(
   const currentPage = params?.page === undefined ? 1 : parsePage(params.page)
   if (term === undefined || currentPage === null) return notFoundResult
 
-  const { posts: visiblePosts, allTags } = await loadVisiblePosts()
+  const { posts: visiblePosts, metadata } = await loadVisiblePosts()
   const posts = visiblePosts.filter((post) =>
     post[POST_KEYS[kind]]?.includes(term)
   )
-  if (posts.length === 0) return notFoundResult
+  const slice = getFeedSlice(posts, { page: String(currentPage) })
+  if (!posts.length || currentPage > slice.totalPages) return notFoundResult
 
   return {
     props: {
-      posts,
-      currentPage,
-      allTags,
-      categoryPosts: visiblePosts,
+      ...slice,
+      ...metadata,
       [kind]: term,
     } as TermFeedPageProps & Record<Kind, string>,
     revalidate: CONFIG.revalidateTime,

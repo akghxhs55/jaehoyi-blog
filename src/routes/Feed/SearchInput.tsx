@@ -4,7 +4,7 @@ import { FiSearch } from "react-icons/fi"
 
 type Props = {
   query: string
-  count: number
+  count?: number
   onSearch: (value: string) => void
 }
 
@@ -42,7 +42,7 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
       </form>
       <div className="results">
         <span role="status" aria-atomic="true">
-          {query && (
+          {query && count !== undefined && (
             <>
               <strong>
                 {count} {count === 1 ? "result" : "results"}

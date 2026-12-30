@@ -93,15 +93,25 @@ export const StyledWrapper = styled.div`
     line-height: 1.75;
   }
 
-  .notion .notion-h1, .notion .notion-h2, .notion .notion-h3 {
+  .notion .notion-h1,
+  .notion .notion-h2,
+  .notion .notion-h3 {
     line-height: 1.4;
-    letter-spacing: -.025em;
+    letter-spacing: -0.025em;
     overflow-wrap: anywhere;
   }
-  .notion .notion-h1 { font-size: 1.55em; }
-  .notion .notion-h2 { font-size: 1.35em; }
-  .notion .notion-h3 { font-size: 1.16em; }
-  .notion .notion-text { line-height: 1.85; }
+  .notion .notion-h1 {
+    font-size: 1.55em;
+  }
+  .notion .notion-h2 {
+    font-size: 1.35em;
+  }
+  .notion .notion-h3 {
+    font-size: 1.16em;
+  }
+  .notion .notion-text {
+    line-height: 1.85;
+  }
 
   .notion-collection-page-properties {
     display: none !important;
@@ -143,10 +153,13 @@ export const StyledWrapper = styled.div`
     cursor: pointer;
     background-color: ${({ theme }) => withAlpha(theme.colors.overlay2, 26)} !important;
     border-radius: 0.2em;
-    color: ${({ theme }) => withAlpha(theme.colors.overlay2, 72)} !important;
+    color: ${({ theme }) => theme.colors.text} !important;
     filter: blur(0.22em);
     user-select: none;
-    transition: background-color 160ms ease, color 160ms ease, filter 160ms ease;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      filter 160ms ease;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
@@ -218,7 +231,7 @@ export const StyledWrapper = styled.div`
   .token.atrule,
   .token.selector,
   .token.important {
-    color: ${({ theme }) => theme.colors.mauve};
+    color: ${({ theme }) => (theme.scheme === "light" ? "#7432ce" : theme.colors.mauve)};
   }
   .token.string,
   .token.char,
@@ -233,7 +246,7 @@ export const StyledWrapper = styled.div`
   .token.boolean,
   .token.constant,
   .token.symbol {
-    color: ${({ theme }) => theme.colors.peach};
+    color: ${({ theme }) => (theme.scheme === "light" ? "#a23c06" : theme.colors.peach)};
   }
   .token.operator,
   .token.entity,
@@ -271,6 +284,36 @@ export const StyledWrapper = styled.div`
     cursor: help;
   }
 
+  .code-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 600 13px/1.4 system-ui;
+    color: ${({ theme }) => theme.colors.subtext1};
+    padding-right: 44px;
+    margin: -0.7rem 0 0.5rem;
+    white-space: normal;
+    button {
+      padding: 0 0.8rem;
+      min-height: 44px;
+    }
+    button[aria-pressed="true"] {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  .notion-code.wrap-code > code,
+  .notion-code.wrap-code > code * {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+  .medium-zoom-image:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.mauve};
+  }
+  .notion-code > .notion-code-copy {
+    opacity: 1;
+    visibility: visible;
+  }
   /* Code block copy button sizing and layout */
   .notion-code {
     position: relative;
@@ -285,9 +328,10 @@ export const StyledWrapper = styled.div`
   .notion-code > code {
     display: block;
     max-width: 100%;
-    padding-right: 1.75rem; /* reserve space under the floating copy button */
+    padding-right: 0;
     overflow-x: auto; /* keep horizontal scrolling separate from the floating button */
-    scrollbar-color: ${({ theme }) => withAlpha(theme.colors.overlay2, 55)} transparent;
+    scrollbar-color: ${({ theme }) => withAlpha(theme.colors.overlay2, 55)}
+      transparent;
     scrollbar-width: thin;
   }
   .notion-code > code::-webkit-scrollbar {
@@ -308,8 +352,12 @@ export const StyledWrapper = styled.div`
     position: absolute;
     top: 4px;
     right: 4px;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
+    @media (pointer: coarse) {
+      width: 44px;
+      height: 44px;
+    }
     padding: 0;
     border-radius: 6px;
     display: inline-flex;
