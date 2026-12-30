@@ -63,6 +63,10 @@ test.describe("feed", () => {
     await page.goto("/")
 
     const search = page.getByRole("searchbox", { name: "Search posts" })
+    await expect(search).toHaveAttribute("placeholder", "Search Posts...")
+    await expect(page.getByRole("search").getByRole("button")).toHaveCount(0)
+    await page.locator('label[for="feed-search"]').click()
+    await expect(search).toBeFocused()
     await search.fill("building")
     await search.press("Enter")
 
@@ -107,7 +111,7 @@ test.describe("feed", () => {
 
     const search = page.getByRole("searchbox", { name: "Search posts" })
     await search.fill("nothing matches this")
-    await page.getByRole("button", { name: "Search", exact: true }).click()
+    await search.press("Enter")
 
     await expect(page.getByText("No posts found")).toBeVisible()
     await expect(tagLink(page, DEV_TAG)).toHaveAttribute("data-active", "true")
