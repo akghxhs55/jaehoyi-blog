@@ -79,8 +79,7 @@ const StyledWrapper = styled.div`
     gap: 0.75rem;
   }
   form {
-    padding: 0.375rem 0.375rem 0.375rem 1rem;
-    border: 1px solid ${({ theme }) => theme.colors.surface1};
+    padding: 4px 4px 4px 1rem;
     border-radius: 1rem;
     background: ${({ theme }) => theme.colors.base};
   }
@@ -92,7 +91,7 @@ const StyledWrapper = styled.div`
   input {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: 36px;
     border: 0;
     outline: 0;
     background: transparent;
@@ -114,6 +113,7 @@ const StyledWrapper = styled.div`
     font-weight: 600;
   }
   form button {
+    min-height: 36px;
     padding: 0 1rem;
     background: ${({ theme }) => theme.colors.text};
     color: ${({ theme }) => theme.colors.base};
