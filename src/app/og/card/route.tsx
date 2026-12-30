@@ -23,13 +23,8 @@ export async function GET(request: Request) {
       )
     : undefined
   if (slug && !post) return new Response(null, { status: 404 })
-  const title = label(post?.title || CONFIG.blog.title, 66) || CONFIG.blog.title
-  const topic = label(
-    [post?.category?.[0], ...(post?.tags ?? []).slice(0, 3)]
-      .filter(Boolean)
-      .join("   ·   "),
-    55
-  )
+  const title = post ? label(post.title, 66) : CONFIG.blog.title
+  const iconSize = post ? 120 : 82
   const [font, logo] = await Promise.all([
     readFile(join(process.cwd(), "src/assets/fonts/pretendard/share.woff")),
     readFile(join(process.cwd(), "public/android-chrome-192x192.png")),
@@ -44,7 +39,8 @@ export async function GET(request: Request) {
         padding: "68px 80px",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
+        justifyContent: post ? "center" : "space-between",
+        alignItems: post ? "center" : "stretch",
         fontFamily: "Pretendard",
         fontWeight: 700,
       }}
@@ -54,15 +50,16 @@ export async function GET(request: Request) {
         <img
           src={`data:image/png;base64,${logo.toString("base64")}`}
           alt=""
-          width={82}
-          height={82}
-          style={{ marginRight: 20 }}
+          width={iconSize}
+          height={iconSize}
+          style={post ? { marginBottom: 32 } : { marginRight: 20 }}
         />
-        {CONFIG.profile.name}
+        {!post && CONFIG.profile.name}
       </div>
       <div
         style={{
           display: "flex",
+          textAlign: post ? "center" : "left",
           fontSize: title.length > 44 ? 50 : title.length > 23 ? 64 : 82,
           lineHeight: 1.2,
           letterSpacing: "-2px",
@@ -71,9 +68,11 @@ export async function GET(request: Request) {
       >
         {title}
       </div>
-      <div style={{ display: "flex", fontSize: 28, color: "#7145ba" }}>
-        {topic || new URL(CONFIG.link).hostname}
-      </div>
+      {!post && (
+        <div style={{ display: "flex", fontSize: 28, color: "#7145ba" }}>
+          {new URL(CONFIG.link).hostname}
+        </div>
+      )}
     </div>,
     {
       width: 1200,
