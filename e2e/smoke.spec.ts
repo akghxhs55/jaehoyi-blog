@@ -280,6 +280,8 @@ test.describe("post detail", () => {
 
     const liked = page.getByRole("button", { name: "Unlike this post" })
     await expect(liked).toHaveAttribute("aria-pressed", "true")
+    // The pressed state is optimistic. Wait for the save before reloading.
+    await expect(liked).toBeEnabled()
 
     await page.reload()
     await expect(
