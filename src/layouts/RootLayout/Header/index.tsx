@@ -40,8 +40,8 @@ const Header: React.FC = () => {
               <input
                 name="q"
                 type="search"
-                placeholder="글 검색"
-                aria-label="전체 글 검색"
+                placeholder="Search..."
+                aria-label="Search posts"
               />
             </form>
           )}

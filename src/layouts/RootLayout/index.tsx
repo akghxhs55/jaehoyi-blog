@@ -24,7 +24,7 @@ const RootLayout = ({ children }: Props) => {
   return (
     <ThemeProvider scheme={scheme}>
       <Scripts />
-      <Skip href="#main">본문 바로가기</Skip>
+      <Skip href="#main">Skip to content</Skip>
       <Header />
       <StyledMain id="main" tabIndex={-1}>
         {children}

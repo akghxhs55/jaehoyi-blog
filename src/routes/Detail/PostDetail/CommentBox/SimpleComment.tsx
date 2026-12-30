@@ -96,22 +96,22 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
 
   return (
     <StyledWrapper>
-      <div className="comment-header">💬 댓글 ({displayedComments.length})</div>
+      <div className="comment-header">💬 Comments ({displayedComments.length})</div>
 
       <form onSubmit={handleSubmit} className="comment-form">
         <input name="website" autoComplete="off" tabIndex={-1} hidden />
         <input
-          aria-label="이름 (선택)"
+          aria-label="Name (optional)"
           maxLength={50}
-          placeholder="이름 (선택)"
+          placeholder="Name (optional)"
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
           className="input-author"
         />
         <textarea
-          aria-label="댓글 내용"
+          aria-label="Comment"
           maxLength={1000}
-          placeholder="댓글을 남겨 주세요"
+          placeholder="Leave a comment..."
           value={content}
           onChange={(e) => setContent(e.target.value)}
           required
@@ -119,11 +119,11 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
           className="input-content"
         />
         <button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "등록 중…" : "댓글 등록"}
+          {mutation.isPending ? "Posting..." : "Post Comment"}
         </button>
         {mutation.isError && (
           <p className="error" role="alert">
-            댓글을 등록하지 못했어요. 1분 후에 다시 시도해 주세요.
+            Could not post your comment. Please try again in a minute.
           </p>
         )}
       </form>

@@ -11,7 +11,6 @@ import ContactCard from "./ContactCard"
 import { FeedHeader } from "./FeedHeader"
 import { filterFeedPosts } from "./filterFeedPosts"
 import Footer from "./Footer"
-import FeedTitle from "./FeedTitle"
 import PostList from "./PostList"
 import ProfileCard from "./ProfileCard"
 import SearchInput from "./SearchInput"
@@ -70,7 +69,7 @@ const Feed: React.FC<Props> = ({
           <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />
         </div>
         <div className="mid">
-          <FeedTitle title={heading} count={posts.length} />
+          <h1 className="heading">{heading}</h1>
           <SearchInput
             query={q}
             count={matches.length}
@@ -143,6 +142,15 @@ const StyledWrapper = styled.div`
 
     @media (min-width: 1024px) {
       grid-column: span 7 / span 7;
+    }
+
+    > .heading {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     > .tags {

@@ -32,18 +32,21 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
           ref={input}
           name="q"
           type="search"
-          aria-label="블로그 글 검색"
-          placeholder="제목, 요약, 태그, 카테고리"
+          aria-label="Search posts"
+          placeholder="Search posts…"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <button type="submit">검색</button>
+        <button type="submit">Search</button>
       </form>
       <div className="results">
         <span role="status" aria-atomic="true">
           {query && (
             <>
-              ‘{query}’ 검색 결과 <strong>{count}건</strong>
+              <strong>
+                {count} {count === 1 ? "result" : "results"}
+              </strong>{" "}
+              for “{query}”
             </>
           )}
         </span>
@@ -56,7 +59,7 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
               onSearch("")
             }}
           >
-            검색 초기화
+            Clear search
           </button>
         )}
       </div>
@@ -118,7 +121,9 @@ const StyledWrapper = styled.div`
     justify-content: space-between;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
-    &:has(button) { margin-top: .5rem; }
+    &:has(button) {
+      margin-top: 0.5rem;
+    }
   }
   .results button {
     background: transparent;

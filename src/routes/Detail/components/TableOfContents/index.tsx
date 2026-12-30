@@ -75,7 +75,7 @@ const TableOfContents: FC<Props> = ({ pageId, recordMap }) => {
 
   return (
     <StyledWrapper>
-      <nav aria-label="목차">
+      <nav aria-label="Table of contents">
         {toc.map((entry) => (
           <StyledItem
             key={entry.id}

@@ -33,14 +33,14 @@ const TagList: React.FC<Props> = ({ allTags, tagMode, onToggleTagMode }) => {
       <div className="top">
         <div className="top-inner">
           <span className="label">
-            <Emoji>🏷️</Emoji> 태그
+            <Emoji>🏷️</Emoji> Tags
           </span>
           <button
             type="button"
             aria-label={
               tagMode === "and"
-                ? "모든 태그 일치, 하나 이상 일치로 변경"
-                : "하나 이상 일치, 모든 태그 일치로 변경"
+                ? "Match all tags. Switch to any tag"
+                : "Match any tag. Switch to all tags"
             }
             className="tag-mode-toggle"
             onClick={onToggleTagMode}

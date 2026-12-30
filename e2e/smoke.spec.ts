@@ -62,12 +62,12 @@ test.describe("feed", () => {
   test("searches posts", async ({ page }) => {
     await page.goto("/")
 
-    const search = page.getByRole("searchbox", { name: "블로그 글 검색" })
+    const search = page.getByRole("searchbox", { name: "Search posts" })
     await search.fill("building")
     await search.press("Enter")
 
     await expectUrl(page, "/?q=building")
-    await expect(page.getByRole("status")).toContainText("검색 결과 1건")
+    await expect(page.getByRole("status")).toContainText("1 result")
     await expect(postCards(page)).toHaveCount(1)
     await expect(postCards(page)).toContainText("Building this blog")
   })
@@ -105,15 +105,15 @@ test.describe("feed", () => {
     await page.goto(`/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
     await expect(postCards(page)).toHaveCount(1)
 
-    const search = page.getByRole("searchbox", { name: "블로그 글 검색" })
+    const search = page.getByRole("searchbox", { name: "Search posts" })
     await search.fill("nothing matches this")
-    await page.getByRole("button", { name: "검색", exact: true }).click()
+    await page.getByRole("button", { name: "Search", exact: true }).click()
 
-    await expect(page.getByText("조건에 맞는 글이 없어요")).toBeVisible()
+    await expect(page.getByText("No posts found")).toBeVisible()
     await expect(tagLink(page, DEV_TAG)).toHaveAttribute("data-active", "true")
     await expect(tagLink(page, GAME_TAG)).toHaveAttribute("data-active", "true")
 
-    await page.getByRole("button", { name: "검색 초기화" }).click()
+    await page.getByRole("button", { name: "Clear search" }).click()
     await expectUrl(page, `/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
     await expect(search).toHaveValue("")
     await expect(postCards(page)).toHaveCount(1)
@@ -142,7 +142,7 @@ test.describe("feed", () => {
   test("filters by category", async ({ page }) => {
     await page.goto("/")
 
-    const categories = page.getByRole("button", { name: "전체 글" })
+    const categories = page.getByRole("button", { name: "All", exact: true })
     await categories.click()
     await expect(categories).toHaveAttribute("aria-expanded", "true")
     await page.keyboard.press("Escape")
@@ -157,7 +157,7 @@ test.describe("feed", () => {
 
   test("keeps keyboard shortcuts to content and tag links accessible", async ({ page }) => {
     await page.goto("/")
-    const skip = page.getByRole("link", { name: "본문 바로가기" })
+    const skip = page.getByRole("link", { name: "Skip to content" })
     await skip.focus()
     await skip.press("Enter")
     await expect(page.locator("main")).toBeFocused()
@@ -199,7 +199,7 @@ test.describe("routing", () => {
 
   test("shows documents hidden from the feed", async ({ page }) => {
     await page.goto("/?q=Fixture post 8")
-    await expect(page.getByText("조건에 맞는 글이 없어요")).toBeVisible()
+    await expect(page.getByText("No posts found")).toBeVisible()
 
     const response = await page.goto("/detail-only")
 
@@ -291,8 +291,18 @@ test.describe("post detail", () => {
       .toBeGreaterThan(0)
   })
 
+  test("navigates older and newer posts in publication order", async ({ page }) => {
+    const nav = page.getByRole("navigation", { name: "Post navigation" })
+    await expect(nav.getByText("Next post")).toHaveCount(0)
+    await nav.getByText("Previous post").click()
+    await expectUrl(page, "/post-2")
+    await expect(nav.locator('[rel="prev"]')).toHaveAttribute("href", "/post-3")
+    await nav.getByText("Next post").click()
+    await expectUrl(page, "/post-1")
+  })
+
   test("links to related public posts", async ({ page }) => {
-    const related = page.getByRole("navigation", { name: "관련 글" })
+    const related = page.getByRole("navigation", { name: "Related posts" })
     await expect(related.getByRole("link")).toHaveCount(1)
     await related.getByRole("link", { name: /Game engines/ }).click()
     await expectUrl(page, "/post-3")
@@ -318,14 +328,14 @@ test.describe("post detail", () => {
   })
 
   test("posts a comment as plain text", async ({ page }) => {
-    await page.getByPlaceholder("이름 (선택)").fill("<b>Reader</b>")
-    await page.getByPlaceholder("댓글을 남겨 주세요").fill("<i>Nice</i> post")
-    await page.getByRole("button", { name: "댓글 등록" }).click()
+    await page.getByPlaceholder("Name (optional)").fill("<b>Reader</b>")
+    await page.getByPlaceholder("Leave a comment...").fill("<i>Nice</i> post")
+    await page.getByRole("button", { name: "Post Comment" }).click()
 
     const comment = page.locator(".comment-item").first()
     await expect(comment.locator(".author")).toHaveText("Reader")
     await expect(comment.locator(".body")).toHaveText("<i>Nice</i> post")
-    await expect(page.getByPlaceholder("댓글을 남겨 주세요")).toHaveValue("")
+    await expect(page.getByPlaceholder("Leave a comment...")).toHaveValue("")
   })
 })
 

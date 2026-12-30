@@ -3,7 +3,7 @@ import Link from "next/link"
 
 const Footer: React.FC = () => (
   <StyledWrapper>
-    <Link href="/">← 글 목록</Link>
+    <Link href="/">← Back</Link>
     <button
       type="button"
       onClick={() =>
@@ -16,7 +16,7 @@ const Footer: React.FC = () => (
         })
       }
     >
-      ↑ 맨 위로
+      ↑ Top
     </button>
   </StyledWrapper>
 )

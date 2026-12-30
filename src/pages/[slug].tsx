@@ -16,6 +16,7 @@ import {
 import { getRecordMapExcerpt } from "src/libs/utils/notion/getRecordMapExcerpt"
 import { getNotionThumbnailUrl } from "src/libs/utils/notion/notionImageUrl"
 import { pruneRecordMap } from "src/libs/utils/notion/pruneRecordMap"
+import { getPostLinks } from "src/libs/utils/postLinks"
 import Detail from "src/routes/Detail"
 import CustomError from "src/routes/Error"
 import { notFoundResult } from "src/routes/Feed/feedData"
@@ -41,26 +42,12 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
   const recordMap = pruneRecordMap(await getRecordMap(post.id), post.id)
   const excerpt = post.summary || getRecordMapExcerpt(recordMap, post.id)
 
-  const related = filterPosts(posts)
-    .filter((other) => other.id !== post.id)
-    .map((other) => ({
-      other,
-      score:
-        (other.tags?.filter((tag) => post.tags?.includes(tag)).length ?? 0) *
-          2 +
-        Number(
-          other.category?.some((name) => post.category?.includes(name)) ?? false
-        ),
-    }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(({ other }) => ({ title: other.title, slug: other.slug }))
+  const links = getPostLinks(post, posts)
 
   const queryClient = new QueryClient()
   await queryClient.prefetchQuery({
     queryKey: queryKey.post(slug),
-    queryFn: async () => ({ ...post, excerpt, recordMap, related }),
+    queryFn: async () => ({ ...post, excerpt, recordMap, ...links }),
   })
 
   return {

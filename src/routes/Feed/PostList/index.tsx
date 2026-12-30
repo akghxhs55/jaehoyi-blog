@@ -29,7 +29,7 @@ const PostList: React.FC<Props> = ({ posts }) => {
 
   return (
     <div>
-      {posts.length === 0 && <p>조건에 맞는 글이 없어요. 검색어나 필터를 바꿔 보세요.</p>}
+      {posts.length === 0 && <p>No posts found. Try another keyword or filter.</p>}
       {posts.map((post, index) => (
         <PostCard
           key={post.id}

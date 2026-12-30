@@ -37,8 +37,7 @@ const CategorySelect: React.FC<Props> = ({ posts }) => {
           aria-expanded={opened}
           onClick={handleOpen}
         >
-          {currentCategory === DEFAULT_CATEGORY ? "전체 글" : currentCategory}{" "}
-          <MdExpandMore />
+          {currentCategory} <MdExpandMore />
         </button>
       </div>
       {opened && (
@@ -50,7 +49,7 @@ const CategorySelect: React.FC<Props> = ({ posts }) => {
               href={getCategoryHref(category)}
               prefetch={false}
             >
-              {`${category === DEFAULT_CATEGORY ? "전체 글" : category} (${count})`}
+              {`${category} (${count})`}
             </Link>
           ))}
         </div>

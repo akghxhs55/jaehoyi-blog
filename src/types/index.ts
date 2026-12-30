@@ -28,6 +28,8 @@ export type TPost = {
 
 export type PostDetail = TPost & {
   related?: Pick<TPost, "title" | "slug">[]
+  previous?: Pick<TPost, "title" | "slug">
+  next?: Pick<TPost, "title" | "slug">
   recordMap: ExtendedRecordMap
 }
 

@@ -36,7 +36,7 @@ const PostHeader: React.FC<Props> = ({ data }) => {
               </>
             )}
             <time className="date" dateTime={toIsoDate(getPostDate(data))}>
-              {formatDate(getPostDate(data), CONFIG.lang)}
+              {formatDate(getPostDate(data), "en-US")}
             </time>
           </div>
           <div className="mid">

@@ -5,8 +5,8 @@ import { getFeedHref } from "src/libs/utils/feedUrl"
 import { FeedOrder } from "src/types"
 
 const ORDERS: { value: FeedOrder; label: string }[] = [
-  { value: "desc", label: "최신순" },
-  { value: "asc", label: "오래된순" },
+  { value: "desc", label: "Newest" },
+  { value: "asc", label: "Oldest" },
 ]
 
 const OrderButtons: React.FC = () => {
