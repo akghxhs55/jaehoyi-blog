@@ -1,6 +1,6 @@
 import styled from "@emotion/styled"
 import { useRef, useState } from "react"
-import { Emoji } from "src/components/Emoji"
+import { FiSearch } from "react-icons/fi"
 
 type Props = {
   query: string
@@ -27,14 +27,8 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
           onSearch(draft.trim())
         }}
       >
-        <label htmlFor="feed-search">
-          <span aria-hidden="true">
-            <Emoji>🔎</Emoji>
-          </span>{" "}
-          Search
-        </label>
+        <FiSearch aria-hidden="true" size={20} />
         <input
-          id="feed-search"
           ref={input}
           name="q"
           type="search"
@@ -44,6 +38,7 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
+        <button type="submit">Search</button>
       </form>
       <div className="results">
         <span role="status" aria-atomic="true">
@@ -76,32 +71,34 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
 export default SearchInput
 
 const StyledWrapper = styled.div`
-  margin-bottom: 1rem;
-  @media (min-width: 768px) {
-    margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
+  form,
+  .results {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
-  label {
-    display: block;
-    padding: 0.25rem;
-    margin-bottom: 0.75rem;
-    cursor: text;
-  }
-  input {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    padding: 0.5rem 1.25rem;
-    border: 0;
+  form {
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border: 1px solid ${({ theme }) => theme.colors.surface1};
     border-radius: 1rem;
     background: ${({ theme }) => theme.colors.base};
+  }
+  form:focus-within,
+  button:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text};
+    outline-offset: 2px;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    outline: 0;
+    background: transparent;
     color: inherit;
     font: inherit;
     font-size: 16px;
-    &:focus {
-      outline: 2px solid ${({ theme }) => theme.colors.mauve};
-      outline-offset: 2px;
-      border-radius: 1rem;
-    }
   }
   input::placeholder {
     color: ${({ theme }) => theme.colors.subtext1};
@@ -116,10 +113,12 @@ const StyledWrapper = styled.div`
     font: inherit;
     font-weight: 600;
   }
+  form button {
+    padding: 0 1rem;
+    background: ${({ theme }) => theme.colors.text};
+    color: ${({ theme }) => theme.colors.base};
+  }
   .results {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
     justify-content: space-between;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
