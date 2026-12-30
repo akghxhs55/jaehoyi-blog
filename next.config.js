@@ -1,4 +1,5 @@
 module.exports = {
+  poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
     qualities: [70, 75],
@@ -56,12 +57,23 @@ module.exports = {
       {
         source: "/(.*)",
         headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+          },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      // Static feed HTML is generated without the visitor's query string.
+      ...["/", "/page/:page", "/tag/:term", "/category/:term",
+        "/tag/:term/page/:page", "/category/:term/page/:page"].map((source) => ({
+        source,
+        has: [{ type: "query", key: "q" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
     ]
   },
 };

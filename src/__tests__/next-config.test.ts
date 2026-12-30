@@ -20,6 +20,7 @@ test("sends security headers on every route", async () => {
   assert.deepEqual(
     rule.headers.map((header: { key: string }) => header.key),
     [
+      "Content-Security-Policy",
       "X-Content-Type-Options",
       "Referrer-Policy",
       "X-Frame-Options",

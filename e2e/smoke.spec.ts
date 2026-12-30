@@ -50,14 +50,24 @@ test.describe("feed", () => {
     await expect(page.getByText("Page 2 / 2")).toBeVisible()
   })
 
+  test("only excludes search results from indexing", async ({ request }) => {
+    const home = await request.get("/")
+    expect(home.headers()["x-robots-tag"]).toBeUndefined()
+    expect(home.headers()["content-security-policy"]).toContain("object-src 'none'")
+    expect(home.headers()["x-powered-by"]).toBeUndefined()
+    const results = await request.get("/?q=building")
+    expect(results.headers()["x-robots-tag"]).toBe("noindex, follow")
+  })
+
   test("searches posts", async ({ page }) => {
     await page.goto("/")
 
-    const search = page.locator(".mid form input")
+    const search = page.getByRole("searchbox", { name: "블로그 글 검색" })
     await search.fill("building")
     await search.press("Enter")
 
     await expectUrl(page, "/?q=building")
+    await expect(page.getByRole("status")).toContainText("검색 결과 1건")
     await expect(postCards(page)).toHaveCount(1)
     await expect(postCards(page)).toContainText("Building this blog")
   })
@@ -95,13 +105,18 @@ test.describe("feed", () => {
     await page.goto(`/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
     await expect(postCards(page)).toHaveCount(1)
 
-    const search = page.locator(".mid form input")
+    const search = page.getByRole("searchbox", { name: "블로그 글 검색" })
     await search.fill("nothing matches this")
-    await search.press("Enter")
+    await page.getByRole("button", { name: "검색", exact: true }).click()
 
-    await expect(page.getByText("Nothing!")).toBeVisible()
+    await expect(page.getByText("조건에 맞는 글이 없어요")).toBeVisible()
     await expect(tagLink(page, DEV_TAG)).toHaveAttribute("data-active", "true")
     await expect(tagLink(page, GAME_TAG)).toHaveAttribute("data-active", "true")
+
+    await page.getByRole("button", { name: "검색 초기화" }).click()
+    await expectUrl(page, `/?tag=${DEV_TAG}&tag=${GAME_TAG}`)
+    await expect(search).toHaveValue("")
+    await expect(postCards(page)).toHaveCount(1)
   })
 
   test("keeps the page when restoring the saved tag mode", async ({ page }) => {
@@ -168,7 +183,7 @@ test.describe("routing", () => {
 
   test("shows documents hidden from the feed", async ({ page }) => {
     await page.goto("/?q=Fixture post 8")
-    await expect(page.getByText("Nothing!")).toBeVisible()
+    await expect(page.getByText("조건에 맞는 글이 없어요")).toBeVisible()
 
     const response = await page.goto("/detail-only")
 

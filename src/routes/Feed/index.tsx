@@ -1,7 +1,6 @@
 import styled from "@emotion/styled"
 import Head from "next/head"
 import { useRouter } from "next/router"
-import { useState } from "react"
 import { CONFIG } from "site.config"
 import Pagination from "src/components/Pagination"
 import { DEFAULT_CATEGORY } from "src/constants"
@@ -40,36 +39,19 @@ const Feed: React.FC<Props> = ({
   const q = typeof router.query.q === "string" ? router.query.q : ""
   const [tagMode, toggleTagMode] = useTagMode()
 
-  // Keep input value in sync with the current query param, but do not live-filter
-  const [inputQ, setInputQ] = useState(q)
-  const [prevQ, setPrevQ] = useState(q)
-  if (q !== prevQ) {
-    setPrevQ(q)
-    setInputQ(q)
-  }
-
-  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    router.push(
-      getFeedHref({ ...router.query, q: inputQ.trim() || undefined })
-    )
-  }
-
+  const matches = filterFeedPosts({
+    posts,
+    q,
+    tag,
+    category: typeof category === "string" ? category : DEFAULT_CATEGORY,
+    order: order === "asc" ? "asc" : "desc",
+    tagMode,
+  })
   const {
     items: visiblePosts,
     currentPage,
     totalPages,
-  } = paginate(
-    filterFeedPosts({
-      posts,
-      q,
-      tag,
-      category: typeof category === "string" ? category : DEFAULT_CATEGORY,
-      order: order === "asc" ? "asc" : "desc",
-      tagMode,
-    }),
-    parsePage(router.query.page) ?? 1
-  )
+  } = paginate(matches, parsePage(router.query.page) ?? 1)
 
   return (
     <>
@@ -91,9 +73,11 @@ const Feed: React.FC<Props> = ({
           <h1 className="heading">{heading}</h1>
           <MobileProfileCard />
           <SearchInput
-            value={inputQ}
-            onChange={(e) => setInputQ(e.target.value)}
-            onSubmit={handleSearch}
+            query={q}
+            count={matches.length}
+            onSearch={(value) =>
+              router.push(getFeedHref({ ...router.query, q: value || undefined }))
+            }
           />
           <div className="tags">
             <TagList allTags={allTags} tagMode={tagMode} onToggleTagMode={toggleTagMode} />

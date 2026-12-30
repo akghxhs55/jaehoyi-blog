@@ -91,7 +91,7 @@ describe("feed query parameters", () => {
     const html = renderFeed({ q: "no such post" })
 
     assert.deepEqual(extractPostTitles(html), [])
-    assert.match(html, /Nothing!/)
+    assert.match(html, /조건에 맞는 글이 없어요/)
     assert.match(html, /Page 1 \/ 1/)
   })
 })

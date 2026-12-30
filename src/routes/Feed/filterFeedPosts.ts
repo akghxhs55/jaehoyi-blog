@@ -16,10 +16,11 @@ export const parseSelectedTags = (tag: string | string[] | undefined) =>
   Array.isArray(tag) ? tag : tag ? tag.split(",").filter(Boolean) : []
 
 const matchesQuery = (post: TPost, q: string) =>
+  !q ||
   [post.title, post.summary, ...(post.tags ?? [])]
     .join(" ")
     .toLowerCase()
-    .includes(q.toLowerCase())
+    .includes(q)
 
 const matchesTags = (post: TPost, selectedTags: string[], tagMode: TagMode) => {
   if (selectedTags.length === 0) return true
@@ -43,12 +44,13 @@ export function filterFeedPosts({
   order = "desc",
   tagMode = "and",
 }: FilterFeedPostsParams): TPost[] {
+  const keyword = q.toLowerCase()
   const selectedTags = parseSelectedTags(tag)
 
   return posts
     .filter(
       (post) =>
-        matchesQuery(post, q) &&
+        matchesQuery(post, keyword) &&
         matchesTags(post, selectedTags, tagMode) &&
         matchesCategory(post, category)
     )

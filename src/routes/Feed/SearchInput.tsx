@@ -1,32 +1,65 @@
 import styled from "@emotion/styled"
-import React, { InputHTMLAttributes, useRef } from "react"
-import { Emoji } from "src/components/Emoji"
+import { useRef, useState } from "react"
+import { FiSearch } from "react-icons/fi"
 
-interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "onSubmit"> {
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
+type Props = {
+  query: string
+  count: number
+  onSearch: (value: string) => void
 }
 
-const SearchInput: React.FC<Props> = ({ onSubmit, ...props }) => {
-  const inputRef = useRef<HTMLInputElement>(null)
+const SearchInput = ({ query, count, onSearch }: Props) => {
+  const input = useRef<HTMLInputElement>(null)
+  // Keep typing local to the form. Only a submitted query changes the feed.
+  const [draft, setDraft] = useState(query)
+  const [previous, setPrevious] = useState(query)
+  if (previous !== query) {
+    setPrevious(query)
+    setDraft(query)
+  }
 
   return (
     <StyledWrapper>
-      <div className="top">
-        <Emoji>🔎</Emoji> Search
-      </div>
       <form
-        onClick={() => inputRef.current?.focus()}
-        onSubmit={onSubmit}
-        className="mid"
         role="search"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSearch(draft.trim())
+        }}
       >
+        <FiSearch aria-hidden="true" size={20} />
         <input
-          ref={inputRef}
-          type="text"
-          placeholder="Search Keyword..."
-          {...props}
+          ref={input}
+          name="q"
+          type="search"
+          aria-label="블로그 글 검색"
+          placeholder="제목, 요약, 태그로 검색"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
         />
+        <button type="submit">검색</button>
       </form>
+      <div className="results">
+        <span role="status" aria-atomic="true">
+          {query && (
+            <>
+              ‘{query}’ 검색 결과 <strong>{count}건</strong>
+            </>
+          )}
+        </span>
+        {query && (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft("")
+              input.current?.focus()
+              onSearch("")
+            }}
+          >
+            검색 초기화
+          </button>
+        )}
+      </div>
     </StyledWrapper>
   )
 }
@@ -34,38 +67,62 @@ const SearchInput: React.FC<Props> = ({ onSubmit, ...props }) => {
 export default SearchInput
 
 const StyledWrapper = styled.div`
-  margin-bottom: 1rem;
-
-  @media (min-width: 768px) {
-    margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
+  form,
+  .results {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
-  > .top {
-    padding: 0.25rem;
-    margin-bottom: 0.75rem;
-  }
-  > .mid {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+  form {
+    padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border: 1px solid ${({ theme }) => theme.colors.surface1};
     border-radius: 1rem;
-    outline-style: none;
-    width: 100%;
-    background-color: ${({ theme }) => theme.colors.base};
-    cursor: text;
-
-    &:focus-within {
-      outline: 2px solid ${({ theme }) => theme.colors.mauve};
-      outline-offset: 2px;
-    }
-
-    > input {
-      width: 100%;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-    }
+    background: ${({ theme }) => theme.colors.base};
+  }
+  form:focus-within,
+  button:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.text};
+    outline-offset: 2px;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+  }
+  input::placeholder {
+    color: ${({ theme }) => theme.colors.subtext1};
+    opacity: 1;
+  }
+  button {
+    flex: none;
+    min-height: 44px;
+    cursor: pointer;
+    border: 0;
+    border-radius: 0.75rem;
+    font: inherit;
+    font-weight: 600;
+  }
+  form button {
+    padding: 0 1rem;
+    background: ${({ theme }) => theme.colors.text};
+    color: ${({ theme }) => theme.colors.base};
+  }
+  .results {
+    justify-content: space-between;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .results button {
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 `
