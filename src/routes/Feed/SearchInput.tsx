@@ -115,8 +115,12 @@ const StyledWrapper = styled.div`
   form button {
     min-height: 36px;
     padding: 0 1rem;
-    background: ${({ theme }) => theme.colors.text};
-    color: ${({ theme }) => theme.colors.base};
+    background: ${({ theme }) => theme.colors.surface0};
+    color: ${({ theme }) => theme.colors.text};
+    &:hover {
+      background: ${({ theme }) =>
+        `color-mix(in srgb, ${theme.colors.surface0}, ${theme.colors.surface1})`};
+    }
   }
   .results {
     justify-content: space-between;
