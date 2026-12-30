@@ -67,7 +67,10 @@ export const buildJsonLd = (props: MetaConfigProps) => {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: CONFIG.blog.title,
-    alternateName: CONFIG.blog.title !== CONFIG.profile.name ? CONFIG.profile.name : undefined,
+    alternateName:
+      CONFIG.blog.title !== CONFIG.profile.name
+        ? CONFIG.profile.name
+        : undefined,
     url: siteUrl,
     inLanguage: lang,
     potentialAction: {
@@ -85,6 +88,8 @@ export const buildJsonLd = (props: MetaConfigProps) => {
       "@context": "https://schema.org",
       "@type": "BlogPosting",
       headline: props.title,
+      isPartOf: { "@type": "WebSite", url: siteUrl, name: CONFIG.blog.title },
+      isAccessibleForFree: true,
       description: props.description,
       url: props.url,
       mainEntityOfPage: props.url,
@@ -153,23 +158,35 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
   return (
     <Head>
       <title>{props.documentTitle ?? props.title}</title>
-      <meta name="robots" content="follow, index" />
+      <meta name="robots" content="follow, index, max-image-preview:large" />
       <meta charSet="UTF-8" />
       <meta name="description" content={props.description} />
       <link rel="canonical" href={props.url} />
       {/* og */}
-      <meta property="og:type" content={isArticle(props.type) ? "article" : "website"} />
+      <meta
+        property="og:type"
+        content={isArticle(props.type) ? "article" : "website"}
+      />
       <meta property="og:title" content={props.title} />
       <meta property="og:site_name" content={CONFIG.profile.name} />
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
       <meta property="og:locale" content={CONFIG.lang.replace("-", "_")} />
       {imageUrl && <meta property="og:image" content={imageUrl} />}
+      {imageUrl && !props.image && (
+        <meta property="og:image:alt" content={props.title} />
+      )}
       {/* twitter */}
       <meta name="twitter:title" content={props.title} />
       <meta name="twitter:description" content={props.description} />
-      <meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+      <meta
+        name="twitter:card"
+        content={imageUrl ? "summary_large_image" : "summary"}
+      />
       {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+      {imageUrl && !props.image && (
+        <meta name="twitter:image:alt" content={props.title} />
+      )}
       {/* post */}
       {isArticle(props.type) && (
         <>
@@ -180,12 +197,19 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
             <meta property="article:section" content={props.category} />
           )}
           {props.tags?.map((tag) => (
-            <meta property="article:tag" content={tag} key={`article:tag:${tag}`} />
+            <meta
+              property="article:tag"
+              content={tag}
+              key={`article:tag:${tag}`}
+            />
           ))}
         </>
       )}
       {/* JSON-LD */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
     </Head>
   )
 }

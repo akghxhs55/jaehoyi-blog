@@ -13,7 +13,9 @@ const Header: React.FC = () => {
   const post = usePostQuery()
   const title = router.pathname === "/[slug]" ? post?.title : undefined
 
-  const handleSearchSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
+  const handleSearchSubmit: React.FormEventHandler<HTMLFormElement> = (
+    event
+  ) => {
     event.preventDefault()
     const q = new FormData(event.currentTarget).get("q")?.toString().trim()
     router.push(getFeedHref({ q: q || undefined }))
@@ -29,9 +31,20 @@ const Header: React.FC = () => {
           </div>
         )}
         <div className="nav">
-          <form className="search" role="search" onSubmit={handleSearchSubmit}>
-            <input name="q" type="search" placeholder="Search..." aria-label="Search posts" />
-          </form>
+          {title && (
+            <form
+              className="search"
+              role="search"
+              onSubmit={handleSearchSubmit}
+            >
+              <input
+                name="q"
+                type="search"
+                placeholder="글 검색"
+                aria-label="전체 글 검색"
+              />
+            </form>
+          )}
           <ThemeToggle />
           <NavBar />
         </div>
@@ -42,14 +55,14 @@ const Header: React.FC = () => {
 
 export default Header
 
-const StyledWrapper = styled.div`
+const StyledWrapper = styled.header`
   z-index: ${zIndexes.header};
   position: sticky;
   top: 0;
   backdrop-filter: saturate(180%) blur(8px);
   background-color: ${({ theme }) => withAlpha(theme.colors.base, 70)};
   border-bottom: 1px solid ${({ theme }) => theme.colors.surface1};
-  
+
   .container {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -91,7 +104,9 @@ const StyledWrapper = styled.div`
         border: 1px solid ${({ theme }) => theme.colors.surface1};
         color: ${({ theme }) => theme.colors.text};
         font-size: 0.9rem;
-        outline: none;
+        &:focus-visible {
+          outline: 2px solid ${({ theme }) => theme.colors.text};
+        }
         width: 180px;
       }
     }

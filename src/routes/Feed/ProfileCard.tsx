@@ -9,11 +9,17 @@ const ProfileCard: React.FC = () => {
   return (
     <StyledWrapper>
       <div className="title">
-        <Emoji>💻</Emoji> Profile
+        <Emoji>💻</Emoji> 프로필
       </div>
       <div className="content">
         <div className="top">
-          <Image src={CONFIG.profile.image} fill alt="" sizes="(max-width: 1024px) 100vw, 25vw" />
+          <Image
+            src={CONFIG.profile.image}
+            fill
+            loading="eager"
+            alt=""
+            sizes="160px"
+          />
         </div>
         <div className="mid">
           <div className="name">{CONFIG.profile.name}</div>
@@ -45,7 +51,8 @@ const StyledWrapper = styled.div`
     }
     .top {
       position: relative;
-      width: 100%;
+      width: 65%;
+      margin: auto;
       &:after {
         content: "";
         display: block;

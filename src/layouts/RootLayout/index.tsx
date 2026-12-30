@@ -24,8 +24,9 @@ const RootLayout = ({ children }: Props) => {
   return (
     <ThemeProvider scheme={scheme}>
       <Scripts />
+      <Skip href="#main">본문 바로가기</Skip>
       <Header />
-      <StyledMain>
+      <StyledMain id="main" tabIndex={-1}>
         {children}
         <Analytics />
       </StyledMain>
@@ -34,6 +35,19 @@ const RootLayout = ({ children }: Props) => {
 }
 
 export default RootLayout
+
+const Skip = styled.a`
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 10000;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: ${({ theme }) => theme.colors.base};
+  &:not(:focus) {
+    transform: translateY(-200%);
+  }
+`
 
 const StyledMain = styled.main`
   margin: 0 auto;

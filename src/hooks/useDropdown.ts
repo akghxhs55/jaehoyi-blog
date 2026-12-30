@@ -14,11 +14,20 @@ const useDropdown: UseDropdown = () => {
       if (!menuRef.current?.contains(event.target as Node)) setIsOpened(false)
     }
 
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      setIsOpened(false)
+      menuRef.current?.querySelector("button")?.focus()
+    }
+    window.addEventListener("keydown", handleKey)
     window.addEventListener("click", handleClick)
-    return () => window.removeEventListener("click", handleClick)
+    return () => {
+      window.removeEventListener("keydown", handleKey)
+      window.removeEventListener("click", handleClick)
+    }
   }, [isOpened])
 
-  return [menuRef, isOpened, () => setIsOpened(true)]
+  return [menuRef, isOpened, () => setIsOpened((open) => !open)]
 }
 
 export default useDropdown

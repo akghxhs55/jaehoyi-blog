@@ -100,7 +100,17 @@ describe("POST /api/likes", () => {
     const res = await post({ slug: "post", nextLiked: true })
 
     assert.deepEqual(res.body, { slug: "post", likes: 1, liked: true })
-    assert.deepEqual(redis.calls, ["incr"])
+    assert.deepEqual(redis.calls, ["set", "incr", "incr"])
+  })
+
+  test("limits writes across posts for one address", async () => {
+    for (let i = 0; i < 30; i++) {
+      assert.equal((await post({slug: "one", nextLiked:true})).statusCode, 200)
+    }
+    const denied = await post({slug: "other", nextLiked:true})
+    assert.equal(denied.statusCode, 429)
+    assert.equal(denied.headers["retry-after"], "60")
+    assert.equal(redis.values.has("likes:count:other"), false)
   })
 
   test("removes a like", async () => {

@@ -1,19 +1,24 @@
 import styled from "@emotion/styled"
-import useLinkBehavior from "./useLinkBehavior"
+import Link from "next/link"
 
 type Props = {
   children: string
 }
 
 const Tag: React.FC<Props> = ({ children }) => {
-  const linkProps = useLinkBehavior(`/tag/${encodeURIComponent(children)}`)
-
-  return <StyledWrapper {...linkProps}>{children}</StyledWrapper>
+  return (
+    <StyledWrapper
+      href={`/tag/${encodeURIComponent(children)}`}
+      prefetch={false}
+    >
+      {children}
+    </StyledWrapper>
+  )
 }
 
 export default Tag
 
-const StyledWrapper = styled.span`
+const StyledWrapper = styled(Link)`
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
   padding-left: 0.5rem;
@@ -23,6 +28,10 @@ const StyledWrapper = styled.span`
   line-height: 1rem;
   font-weight: 400;
   color: ${({ theme }) => theme.colors.text};
-  background-color: ${({ theme }) => theme.colors.surface0};
+  background-color: ${({ theme }) => theme.colors.mantle};
   cursor: pointer;
+  overflow-wrap: anywhere;
+  &:hover {
+    text-decoration: underline;
+  }
 `

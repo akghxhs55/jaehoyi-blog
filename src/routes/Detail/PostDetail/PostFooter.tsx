@@ -3,12 +3,20 @@ import Link from "next/link"
 
 const Footer: React.FC = () => (
   <StyledWrapper>
-    <Link href="/">← Back</Link>
+    <Link href="/">← 글 목록</Link>
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() =>
+        window.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "auto"
+            : "smooth",
+        })
+      }
     >
-      ↑ Top
+      ↑ 맨 위로
     </button>
   </StyledWrapper>
 )

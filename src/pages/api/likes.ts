@@ -1,8 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next"
+import { clientIp } from "src/libs/clientIp"
 import { getRedis } from "src/libs/cache/kv"
 
-// Visitors are remembered in their browser's localStorage, not here: the
-// server trusts `nextLiked`, which keeps every like to a single KV command.
+export const config = { api: { bodyParser: { sizeLimit: "16kb" } } }
+
 const MAX_SLUG_LENGTH = 256
 const MAX_BATCH_SIZE = 50
 
@@ -34,7 +35,10 @@ const changeCount = async (slug: string, nextLiked: boolean) => {
   const redis = getRedis()
 
   if (!redis) {
-    const likes = Math.max(0, (memoryCounts.get(key) ?? 0) + (nextLiked ? 1 : -1))
+    const likes = Math.max(
+      0,
+      (memoryCounts.get(key) ?? 0) + (nextLiked ? 1 : -1)
+    )
     memoryCounts.set(key, likes)
     return likes
   }
@@ -90,6 +94,7 @@ export default async function handler(
     if (
       !slug ||
       typeof slug !== "string" ||
+      !slug.trim() ||
       slug.length > MAX_SLUG_LENGTH ||
       typeof nextLiked !== "boolean"
     ) {
@@ -104,6 +109,20 @@ export default async function handler(
     }
 
     try {
+      const redis = getRedis()
+      if (redis) {
+        const key = `rate_limit:likes:${clientIp(req)}`
+        // Establish an expiring counter before incrementing it.
+        const [, count] = await redis
+          .multi()
+          .set(key, 0, { nx: true, ex: 60 })
+          .incr(key)
+          .exec()
+        if (count > 30) {
+          res.setHeader("Retry-After", "60")
+          return res.status(429).json({ error: "Too many requests" })
+        }
+      }
       const likes = await changeCount(slug, nextLiked)
       return res.status(200).json({ slug, likes, liked: nextLiked })
     } catch {

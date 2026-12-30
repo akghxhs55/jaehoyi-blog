@@ -14,7 +14,7 @@ const ContactCard: React.FC = () => {
   return (
     <>
       <StyledTitle>
-        <Emoji>📞</Emoji> Contact
+        <Emoji>📞</Emoji> 연락처
       </StyledTitle>
       <StyledWrapper>
         {CONFIG.profile.github && (
@@ -24,7 +24,7 @@ const ContactCard: React.FC = () => {
             target="_blank"
           >
             <AiOutlineGithub className="icon" />
-            <div className="name">github</div>
+            <div className="name">GitHub</div>
           </a>
         )}
         {CONFIG.profile.email && (
@@ -35,7 +35,7 @@ const ContactCard: React.FC = () => {
             css={{ overflow: "hidden" }}
           >
             <AiOutlineMail className="icon" />
-            <div className="name">email</div>
+            <div className="name">이메일</div>
           </a>
         )}
         {CONFIG.profile.linkedin && (
@@ -45,7 +45,7 @@ const ContactCard: React.FC = () => {
             target="_blank"
           >
             <AiFillLinkedin className="icon" />
-            <div className="name">linkedin</div>
+            <div className="name">LinkedIn</div>
           </a>
         )}
       </StyledWrapper>

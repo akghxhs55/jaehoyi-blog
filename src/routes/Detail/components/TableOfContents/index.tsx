@@ -63,19 +63,25 @@ const TableOfContents: FC<Props> = ({ pageId, recordMap }) => {
 
     const top =
       heading.getBoundingClientRect().top + window.scrollY - HEADER_HEIGHT - 12
-    window.scrollTo({ top, behavior: "smooth" })
+    window.scrollTo({
+      top,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    })
   }
 
   if (toc.length === 0) return null
 
   return (
     <StyledWrapper>
-      <nav>
+      <nav aria-label="목차">
         {toc.map((entry) => (
           <StyledItem
             key={entry.id}
             type="button"
             indent={entry.indentLevel}
+            aria-current={activeId === entry.id ? "location" : undefined}
             active={activeId === entry.id}
             onClick={() => handleClick(entry.id)}
           >
@@ -93,7 +99,9 @@ const StyledWrapper = styled.aside`
   position: fixed;
   top: calc(56px + 5rem);
   left: calc(50% + 32rem + 1rem);
-  width: 200px;
+  width: min(200px, calc(50vw - 34rem));
+  padding: 5px;
+  text-align: left;
   max-height: calc(100vh - 56px - 6rem);
   overflow-y: auto;
   scrollbar-width: none;
@@ -111,7 +119,9 @@ const StyledItem = styled.button<{ indent: number; active: boolean }>`
   box-sizing: border-box;
   width: 100%;
   padding: 4px 0 4px ${({ indent }) => 8 + indent * 12}px;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
+  text-align: left;
+  overflow-wrap: anywhere;
   line-height: 1.5;
   cursor: pointer;
   color: ${({ active, theme }) =>

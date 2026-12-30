@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto"
 import type { NextApiRequest, NextApiResponse } from "next"
 import xss from "xss"
+import { clientIp } from "src/libs/clientIp"
 import { getRedis } from "src/libs/cache/kv"
 import { CommentData } from "src/types"
+
+export const config = { api: { bodyParser: { sizeLimit: "16kb" } } }
 
 const MAX_SLUG_LENGTH = 256
 const MAX_AUTHOR_LENGTH = 50
@@ -61,17 +64,10 @@ const appendComment = async (slug: string, comment: CommentData) => {
   }
 }
 
-const getClientIp = (req: NextApiRequest) => {
-  // Vercel overwrites x-forwarded-for, so a client cannot forge this address.
-  // Behind another proxy, check that it does the same before trusting it.
-  const forwardedFor = [req.headers["x-forwarded-for"] ?? []].flat()[0]
-  return forwardedFor?.split(",")[0].trim() || req.socket.remoteAddress || "unknown"
-}
-
 const isRateLimited = async (req: NextApiRequest) => {
   try {
     // SET NX answers null when the key exists, without a separate read.
-    const allowed = await getRedis()?.set(`rate_limit:${getClientIp(req)}`, "1", {
+    const allowed = await getRedis()?.set(`rate_limit:${clientIp(req)}`, "1", {
       ex: RATE_LIMIT_SEC,
       nx: true,
     })
@@ -83,7 +79,11 @@ const isRateLimited = async (req: NextApiRequest) => {
 
 const handleGet = async (req: NextApiRequest, res: NextApiResponse) => {
   const { slug } = req.query
-  if (!slug || typeof slug !== "string") {
+  if (
+    typeof slug !== "string" ||
+    !slug.trim() ||
+    slug.length > MAX_SLUG_LENGTH
+  ) {
     return res.status(400).json({ error: "slug is required" })
   }
 
@@ -114,6 +114,9 @@ const handlePost = async (req: NextApiRequest, res: NextApiResponse) => {
   if (
     !slug ||
     typeof slug !== "string" ||
+    !slug.trim() ||
+    (author !== undefined && typeof author !== "string") ||
+    req.body.website ||
     typeof content !== "string" ||
     !content.trim()
   ) {
@@ -131,6 +134,7 @@ const handlePost = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 
   if (await isRateLimited(req)) {
+    res.setHeader("Retry-After", String(RATE_LIMIT_SEC))
     return res
       .status(429)
       .json({ error: "Too many requests. Please try again later." })

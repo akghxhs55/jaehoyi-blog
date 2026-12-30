@@ -152,7 +152,21 @@ describe("POST /api/comments", () => {
     assert.equal(res.body.content.length, 1000)
   })
 
-  test("limits each address to one comment a minute", async () => {
+  test("rejects an automated form submission before using storage", async () => {
+    const result = await post({ slug: "post", content: "hello", website: "spam" })
+    assert.equal(result.statusCode, 400)
+    assert.deepEqual(redis.calls, [])
+  })
+
+  test("ignores forwarded addresses outside Vercel", async () => {
+    const body = { slug: "post", content: "hello" }
+    await post(body, { "x-forwarded-for": "1.1.1.1" })
+    assert.equal((await post(body, { "x-forwarded-for": "2.2.2.2" })).statusCode, 429)
+  })
+
+  test("limits each address to one comment a minute", async (t) => {
+    process.env.VERCEL = "1"
+    t.after(() => { delete process.env.VERCEL })
     const headers = { "x-forwarded-for": "1.1.1.1" }
     const body = { slug: "post", content: "hello" }
 
@@ -170,7 +184,9 @@ describe("POST /api/comments", () => {
     assert.equal(redis.lists.get("comments:post")?.length, 2)
   })
 
-  test("limits by the client address of a forwarded chain", async () => {
+  test("limits by the client address of a forwarded chain", async (t) => {
+    process.env.VERCEL = "1"
+    t.after(() => { delete process.env.VERCEL })
     const body = { slug: "post", content: "hello" }
 
     await post(body, { "x-forwarded-for": "1.1.1.1, 10.0.0.1" })

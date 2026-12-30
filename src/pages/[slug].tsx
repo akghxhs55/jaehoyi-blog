@@ -41,10 +41,26 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
   const recordMap = pruneRecordMap(await getRecordMap(post.id), post.id)
   const excerpt = post.summary || getRecordMapExcerpt(recordMap, post.id)
 
+  const related = filterPosts(posts)
+    .filter((other) => other.id !== post.id)
+    .map((other) => ({
+      other,
+      score:
+        (other.tags?.filter((tag) => post.tags?.includes(tag)).length ?? 0) *
+          2 +
+        Number(
+          other.category?.some((name) => post.category?.includes(name)) ?? false
+        ),
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ other }) => ({ title: other.title, slug: other.slug }))
+
   const queryClient = new QueryClient()
   await queryClient.prefetchQuery({
     queryKey: queryKey.post(slug),
-    queryFn: async () => ({ ...post, excerpt, recordMap }),
+    queryFn: async () => ({ ...post, excerpt, recordMap, related }),
   })
 
   return {
@@ -62,9 +78,7 @@ const getShareImage = (post: TPost) => {
     })
   }
 
-  return CONFIG.ogImageGenerateURL
-    ? `${CONFIG.ogImageGenerateURL}/${encodeURIComponent(post.title)}.png`
-    : CONFIG.profile.image
+  return undefined
 }
 
 const DetailPage = () => {

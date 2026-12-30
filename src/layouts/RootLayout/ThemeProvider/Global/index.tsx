@@ -9,7 +9,16 @@ export const Global = () => {
   return (
     <_Global
       styles={css`
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after {
+            transition-duration: 0s !important;
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+          }
+        }
         html {
+          scroll-padding-top: 4rem;
           font-size: 15px;
           -webkit-text-size-adjust: 100%;
         }
@@ -80,7 +89,7 @@ export const Global = () => {
           cursor: pointer;
         }
 
-        input {
+        input:not([hidden]) {
           all: unset;
           box-sizing: border-box;
         }

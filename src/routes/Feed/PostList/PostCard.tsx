@@ -1,6 +1,7 @@
 import styled from "@emotion/styled"
 import Image from "next/image"
 import Link from "next/link"
+import { FiArrowUpRight } from "react-icons/fi"
 import { AiOutlineHeart } from "react-icons/ai"
 import { CONFIG } from "site.config"
 import Category from "src/components/Category"
@@ -23,9 +24,8 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
     ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
-
   return (
-    <StyledWrapper href={`/${data.slug}`}>
+    <StyledWrapper>
       <article>
         {category && (
           <div className="category">
@@ -37,18 +37,26 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
             <Image
               src={thumbnailUrl}
               fill
-              alt={data.title}
-              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              alt=""
+              sizes="(max-width: 1023px) 96vw, (max-width: 1120px) 55vw, 625px"
               quality={70}
               css={{ objectFit: "cover" }}
-              priority={priority}
+              preload={priority}
             />
           </div>
         )}
-        <div data-thumb={!!data.thumbnail} data-category={!!category} className="content">
+        <div
+          data-thumb={!!data.thumbnail}
+          data-category={!!category}
+          className="content"
+        >
           <header className="top">
-            <h2>{data.title}</h2>
+            <Link href={`/${data.slug}`} prefetch={false}>
+              <h2>{data.title}</h2>
+            </Link>
+            <FiArrowUpRight aria-hidden="true" size={22} />
           </header>
+          {data.summary && <p>{data.summary}</p>}
           <div className="date">
             <time className="content" dateTime={toIsoDate(getPostDate(data))}>
               {formatDate(getPostDate(data), CONFIG.lang)}
@@ -61,7 +69,9 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
             )}
           </div>
           <div className="tags">
-            {data.tags?.map((tag) => <Tag key={tag}>{tag}</Tag>)}
+            {data.tags?.map((tag) => (
+              <Tag key={tag}>{tag}</Tag>
+            ))}
           </div>
         </div>
       </article>
@@ -71,23 +81,24 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
 
 export default PostCard
 
-const StyledWrapper = styled(Link)`
+const StyledWrapper = styled.div`
   article {
     overflow: hidden;
     position: relative;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid ${({ theme }) => theme.colors.surface0};
     border-radius: 1rem;
     background-color: ${surfaceColor};
     transition-property: box-shadow;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 300ms;
 
-    @media (min-width: 768px) {
-      margin-bottom: 2rem;
-    }
 
-    :hover {
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    :hover,
+    &:focus-within {
+      border-color: ${({ theme }) => theme.colors.mauve};
+      box-shadow:
+        0 10px 15px -3px rgba(0, 0, 0, 0.1),
         0 4px 6px -2px rgba(0, 0, 0, 0.05);
     }
     > .category {
@@ -108,7 +119,38 @@ const StyledWrapper = styled(Link)`
       }
     }
     > .content {
-      padding: 1rem;
+      padding: 1.4rem;
+      p {
+        line-height: 1.65;
+        margin: 0.25rem 0 0.85rem;
+        color: ${({ theme }) => theme.colors.subtext1};
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+      }
+      .top a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+      .top a:focus-visible {
+        outline-offset: 3px;
+      }
+      .top svg {
+        flex: none;
+        color: ${({ theme }) => theme.colors.mauve};
+      }
+      .tags a {
+        position: relative;
+      }
+      .tags:empty {
+        display: none;
+      }
+      .tags {
+        flex-wrap: wrap;
+        margin-top: 0.9rem;
+      }
 
       &[data-thumb="false"] {
         padding-top: 3.5rem;
@@ -118,7 +160,8 @@ const StyledWrapper = styled(Link)`
       }
       > .top {
         display: flex;
-        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
         justify-content: space-between;
 
         @media (min-width: 768px) {
@@ -129,19 +172,21 @@ const StyledWrapper = styled(Link)`
           margin-bottom: 0.5rem;
           font-size: 1.125rem;
           line-height: 1.75rem;
-          font-weight: 500;
+          font-weight: 700;
+          overflow-wrap: anywhere;
+          letter-spacing: -0.02em;
 
           cursor: pointer;
 
           @media (min-width: 768px) {
-            font-size: 1.25rem;
+            font-size: 1.4rem;
             line-height: 1.75rem;
           }
         }
       }
       > .date {
         display: flex;
-        margin-bottom: 1rem;
+        margin-bottom: 0;
         gap: 0.5rem;
         align-items: center;
         .content {

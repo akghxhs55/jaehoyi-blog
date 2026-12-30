@@ -241,6 +241,14 @@ describe("detail pages", () => {
     assert.equal((await detailData("about")).id, "about")
   })
 
+  test("recommend public matching posts without extra Notion reads", async () => {
+    state.posts.push(makePost({slug:"secret", tags:["Shared"],status:["PublicOnDetail"]}))
+    assert.deepEqual((await detailData("dev")).related, [
+      {slug:"game",title:state.posts[1].title}
+    ])
+    assert.deepEqual(state.recordMapRequests, ["dev"])
+  })
+
   test("dehydrate the pruned record map", async () => {
     const data = await detailData("dev")
 

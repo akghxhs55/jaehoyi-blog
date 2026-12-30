@@ -71,7 +71,7 @@ const useMermaidEffect = (postId: string, recordMap: ExtendedRecordMap) => {
           if (canceled) return
 
           block.innerHTML = svg
-          if (isRerender) {
+          if (isRerender && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             block.animate([{ opacity: 0 }, { opacity: 1 }], {
               duration: 300,
               easing: "ease-in-out",

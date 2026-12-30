@@ -1,7 +1,7 @@
 import styled from "@emotion/styled"
 import { DEFAULT_CATEGORY } from "src/constants"
 import { colors } from "src/styles"
-import useLinkBehavior from "../useLinkBehavior"
+import Link from "next/link"
 import { COLOR_SET } from "./constants"
 
 const getCategoryColor = (name: string) => {
@@ -21,17 +21,20 @@ type Props = {
 }
 
 const Category: React.FC<Props> = ({ readOnly = false, children }) => {
-  const linkProps = useLinkBehavior(getCategoryHref(children))
-
   return (
     <StyledWrapper
-      {...(readOnly ? {} : linkProps)}
       css={{
         backgroundColor: getCategoryColor(children),
         cursor: readOnly ? "default" : "pointer",
       }}
     >
-      {children}
+      {readOnly ? (
+        children
+      ) : (
+        <Link href={getCategoryHref(children)} prefetch={false}>
+          {children}
+        </Link>
+      )}
     </StyledWrapper>
   )
 }

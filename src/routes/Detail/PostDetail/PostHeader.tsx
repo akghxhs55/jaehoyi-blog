@@ -25,7 +25,7 @@ const PostHeader: React.FC<Props> = ({ data }) => {
                   <Image
                     css={{ borderRadius: "50%" }}
                     src={author.profile_photo || CONFIG.profile.image}
-                    alt="profile_photo"
+                    alt=""
                     width={24}
                     height={24}
                     sizes="24px"
@@ -57,13 +57,17 @@ const PostHeader: React.FC<Props> = ({ data }) => {
 export default PostHeader
 
 const StyledWrapper = styled.header`
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.surface0};
   .title {
-    font-size: 1.875rem;
-    line-height: 2.25rem;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.035em;
+    font-size: clamp(1.95rem, 4vw, 2.75rem);
+    line-height: 1.24;
     font-weight: 700;
   }
   .meta {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
     color: ${({ theme }) => theme.colors.subtext1};
     > .top {
       display: flex;
@@ -96,8 +100,7 @@ const StyledWrapper = styled.header`
       align-items: center;
       .tags {
         display: flex;
-        overflow-x: auto;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         gap: 0.5rem;
         max-width: 100%;
       }

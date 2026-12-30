@@ -37,7 +37,8 @@ const CategorySelect: React.FC<Props> = ({ posts }) => {
           aria-expanded={opened}
           onClick={handleOpen}
         >
-          {currentCategory} <MdExpandMore />
+          {currentCategory === DEFAULT_CATEGORY ? "전체 글" : currentCategory}{" "}
+          <MdExpandMore />
         </button>
       </div>
       {opened && (
@@ -49,7 +50,7 @@ const CategorySelect: React.FC<Props> = ({ posts }) => {
               href={getCategoryHref(category)}
               prefetch={false}
             >
-              {`${category} (${count})`}
+              {`${category === DEFAULT_CATEGORY ? "전체 글" : category} (${count})`}
             </Link>
           ))}
         </div>
@@ -80,7 +81,8 @@ const StyledWrapper = styled.div`
     border-radius: 0.75rem;
     background-color: ${({ theme }) => theme.colors.base};
     color: ${({ theme }) => theme.colors.subtext1};
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    box-shadow:
+      0 4px 6px -1px rgba(0, 0, 0, 0.1),
       0 2px 4px -1px rgba(0, 0, 0, 0.06);
     > .item {
       display: block;

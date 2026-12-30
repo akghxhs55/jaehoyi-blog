@@ -75,6 +75,12 @@ describe("feed query parameters", () => {
     ])
   })
 
+  test("searches categories and exposes normal tag links", () => {
+    const html = renderFeed({q: "TECH"})
+    assert.deepEqual(extractPostTitles(html), ["Title 1"])
+    assert.match(html, /href="\/tag\//)
+  })
+
   test("filters by tag", () => {
     assert.deepEqual(extractPostTitles(renderFeed({ tag: "🏗️ Dev" })), [
       "Title 1",

@@ -33,7 +33,7 @@ const SearchInput = ({ query, count, onSearch }: Props) => {
           name="q"
           type="search"
           aria-label="블로그 글 검색"
-          placeholder="제목, 요약, 태그로 검색"
+          placeholder="제목, 요약, 태그, 카테고리"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
@@ -94,7 +94,7 @@ const StyledWrapper = styled.div`
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 1rem;
+    font-size: 16px;
   }
   input::placeholder {
     color: ${({ theme }) => theme.colors.subtext1};
@@ -118,6 +118,7 @@ const StyledWrapper = styled.div`
     justify-content: space-between;
     font-size: 0.875rem;
     overflow-wrap: anywhere;
+    &:has(button) { margin-top: .5rem; }
   }
   .results button {
     background: transparent;

@@ -17,8 +17,9 @@ export const parseSelectedTags = (tag: string | string[] | undefined) =>
 
 const matchesQuery = (post: TPost, q: string) =>
   !q ||
-  [post.title, post.summary, ...(post.tags ?? [])]
+  [post.title, post.summary, ...(post.tags ?? []), ...(post.category ?? [])]
     .join(" ")
+    .normalize("NFC")
     .toLowerCase()
     .includes(q)
 
@@ -44,7 +45,7 @@ export function filterFeedPosts({
   order = "desc",
   tagMode = "and",
 }: FilterFeedPostsParams): TPost[] {
-  const keyword = q.toLowerCase()
+  const keyword = q.trim().normalize("NFC").toLowerCase()
   const selectedTags = parseSelectedTags(tag)
 
   return posts

@@ -93,7 +93,16 @@ export const StyledWrapper = styled.div`
     line-height: 1.75;
   }
 
-  /* // TODO: why render? */
+  .notion .notion-h1, .notion .notion-h2, .notion .notion-h3 {
+    line-height: 1.4;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+  .notion .notion-h1 { font-size: 1.55em; }
+  .notion .notion-h2 { font-size: 1.35em; }
+  .notion .notion-h3 { font-size: 1.16em; }
+  .notion .notion-text { line-height: 1.85; }
+
   .notion-collection-page-properties {
     display: none !important;
   }

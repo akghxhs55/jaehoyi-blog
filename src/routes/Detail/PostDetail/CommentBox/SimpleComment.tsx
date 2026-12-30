@@ -50,7 +50,11 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
   })
 
   const mutation = useMutation({
-    mutationFn: async (newVal: { author: string; content: string }) => {
+    mutationFn: async (newVal: {
+      website: string
+      author: string
+      content: string
+    }) => {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -81,27 +85,33 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
     return Array.from(unique.values()).sort((a, b) => b.date - a.date)
   }, [serverComments, localComments])
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!content.trim()) return
-    mutation.mutate({ author: author || "Anonymous", content })
+    const website = String(
+      new FormData(event.currentTarget).get("website") || ""
+    )
+    mutation.mutate({ website, author: author || "Anonymous", content })
   }
 
   return (
     <StyledWrapper>
-      <div className="comment-header">
-        💬 Comments ({displayedComments.length})
-      </div>
+      <div className="comment-header">💬 댓글 ({displayedComments.length})</div>
 
       <form onSubmit={handleSubmit} className="comment-form">
+        <input name="website" autoComplete="off" tabIndex={-1} hidden />
         <input
-          placeholder="Name (optional)"
+          aria-label="이름 (선택)"
+          maxLength={50}
+          placeholder="이름 (선택)"
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
           className="input-author"
         />
         <textarea
-          placeholder="Leave a comment..."
+          aria-label="댓글 내용"
+          maxLength={1000}
+          placeholder="댓글을 남겨 주세요"
           value={content}
           onChange={(e) => setContent(e.target.value)}
           required
@@ -109,11 +119,11 @@ const SimpleComment: React.FC<Props> = ({ slug }) => {
           className="input-content"
         />
         <button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Posting..." : "Post Comment"}
+          {mutation.isPending ? "등록 중…" : "댓글 등록"}
         </button>
         {mutation.isError && (
           <p className="error" role="alert">
-            Could not post your comment. Please try again in a minute.
+            댓글을 등록하지 못했어요. 1분 후에 다시 시도해 주세요.
           </p>
         )}
       </form>
@@ -161,12 +171,16 @@ const StyledWrapper = styled.div`
       border: 1px solid ${({ theme }) => theme.colors.surface1};
       background: ${({ theme }) => theme.colors.mantle};
       color: ${({ theme }) => theme.colors.text};
-      font-size: 0.95rem;
+      font-size: 16px;
+      &::placeholder {
+        color: ${({ theme }) => theme.colors.subtext1};
+        opacity: 1;
+      }
       font-family: inherit;
       resize: vertical;
 
       &:focus {
-        outline: none;
+        outline: 2px solid ${({ theme }) => theme.colors.mauve};
         border-color: ${({ theme }) => theme.colors.mauve};
       }
     }

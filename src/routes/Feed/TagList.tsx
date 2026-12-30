@@ -29,14 +29,19 @@ const TagList: React.FC<Props> = ({ allTags, tagMode, onToggleTagMode }) => {
   }
 
   return (
-    <StyledWrapper data-has-selected={selectedTags.length > 0}>
+    <StyledWrapper>
       <div className="top">
         <div className="top-inner">
           <span className="label">
-            <Emoji>🏷️</Emoji> Tags
+            <Emoji>🏷️</Emoji> 태그
           </span>
           <button
             type="button"
+            aria-label={
+              tagMode === "and"
+                ? "모든 태그 일치, 하나 이상 일치로 변경"
+                : "하나 이상 일치, 모든 태그 일치로 변경"
+            }
             className="tag-mode-toggle"
             onClick={onToggleTagMode}
           >
@@ -50,6 +55,7 @@ const TagList: React.FC<Props> = ({ allTags, tagMode, onToggleTagMode }) => {
             key={tag}
             href={getTagHref(tag)}
             prefetch={false}
+            aria-current={selectedTags.includes(tag) ? "true" : undefined}
             data-active={selectedTags.includes(tag)}
           >
             {tag}
@@ -64,13 +70,9 @@ export default TagList
 
 const StyledWrapper = styled.div`
   .top {
-    display: none;
+    display: block;
     padding: 0.25rem;
-    margin-bottom: 0.75rem;
-
-    @media (min-width: 1024px) {
-      display: block;
-    }
+    margin-bottom: 0.25rem;
 
     .top-inner {
       display: flex;
@@ -89,18 +91,16 @@ const StyledWrapper = styled.div`
       padding: 0.1rem 0.55rem;
       border-radius: 999px;
       border: 1px solid ${({ theme }) => theme.colors.surface1};
-      font-size: 0.7rem;
+      font-size: 0.82rem;
       cursor: pointer;
       background-color: ${({ theme }) => theme.colors.surface0};
       color: ${({ theme }) => theme.colors.subtext1};
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease,
         opacity 0.15s ease;
-      opacity: 0.5;
-
-      /* 태그가 하나라도 선택된 경우 더 또렷하게 */
-      [data-has-selected="true"] & {
-        opacity: 1;
-      }
+      min-height: 32px;
 
       &:hover {
         background-color: ${({ theme }) => theme.colors.surface1};
@@ -112,7 +112,8 @@ const StyledWrapper = styled.div`
 
   .list {
     display: flex;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.75rem;
+    padding: 4px;
     gap: 0.25rem;
     overflow: scroll;
 

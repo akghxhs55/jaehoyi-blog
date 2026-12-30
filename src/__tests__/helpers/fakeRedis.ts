@@ -47,6 +47,26 @@ export class FakeRedis {
     return keys.length
   }
 
+  multi() {
+    const queue: (() => Promise<unknown>)[] = []
+    const transaction = {
+      set: (key: string, value: unknown, options: SetOptions) => {
+        queue.push(() => this.set(key, value, options))
+        return transaction
+      },
+      incr: (key: string) => {
+        queue.push(() => this.incr(key))
+        return transaction
+      },
+      exec: async () => {
+        const results = []
+        for (const run of queue) results.push(await run())
+        return results
+      },
+    }
+    return transaction
+  }
+
   async incr(key: string) {
     this.record("incr")
     const next = Number(this.values.get(key) || 0) + 1

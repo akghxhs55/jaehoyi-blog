@@ -5,8 +5,8 @@ import { getFeedHref } from "src/libs/utils/feedUrl"
 import { FeedOrder } from "src/types"
 
 const ORDERS: { value: FeedOrder; label: string }[] = [
-  { value: "desc", label: "Desc" },
-  { value: "asc", label: "Asc" },
+  { value: "desc", label: "최신순" },
+  { value: "asc", label: "오래된순" },
 ]
 
 const OrderButtons: React.FC = () => {
@@ -20,6 +20,7 @@ const OrderButtons: React.FC = () => {
           key={value}
           href={getFeedHref({ ...router.query, order: value })}
           prefetch={false}
+          aria-current={currentOrder === value ? "true" : undefined}
           data-active={currentOrder === value}
         >
           {label}
@@ -37,10 +38,13 @@ const StyledWrapper = styled.div`
   font-size: 0.875rem;
   line-height: 1.25rem;
   a {
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.65rem;
     cursor: pointer;
     color: ${({ theme }) => theme.colors.subtext1};
 
     &[data-active="true"] {
+      background: ${({ theme }) => theme.colors.base};
       font-weight: 700;
 
       color: ${({ theme }) => theme.colors.text};

@@ -142,11 +142,27 @@ test.describe("feed", () => {
   test("filters by category", async ({ page }) => {
     await page.goto("/")
 
-    await page.locator(".mid").getByText("All", { exact: true }).click()
+    const categories = page.getByRole("button", { name: "전체 글" })
+    await categories.click()
+    await expect(categories).toHaveAttribute("aria-expanded", "true")
+    await page.keyboard.press("Escape")
+    await expect(categories).toHaveAttribute("aria-expanded", "false")
+    await expect(categories).toBeFocused()
+    await categories.click()
     await page.locator(".item", { hasText: CATEGORY }).click()
 
     await expectUrl(page, `/category/${CATEGORY}`)
     await expect(postCards(page)).toHaveCount(1)
+  })
+
+  test("keeps keyboard shortcuts to content and tag links accessible", async ({ page }) => {
+    await page.goto("/")
+    const skip = page.getByRole("link", { name: "본문 바로가기" })
+    await skip.focus()
+    await skip.press("Enter")
+    await expect(page.locator("main")).toBeFocused()
+    const tag = postCards(page).first().getByRole("link", { name: DEV_TAG })
+    await expect(tag).toHaveAttribute("href", `/tag/${encodeURIComponent(DEV_TAG)}`)
   })
 
   test("opens a post from its card", async ({ page }) => {
@@ -275,6 +291,13 @@ test.describe("post detail", () => {
       .toBeGreaterThan(0)
   })
 
+  test("links to related public posts", async ({ page }) => {
+    const related = page.getByRole("navigation", { name: "관련 글" })
+    await expect(related.getByRole("link")).toHaveCount(1)
+    await related.getByRole("link", { name: /Game engines/ }).click()
+    await expectUrl(page, "/post-3")
+  })
+
   test("likes a post and remembers it", async ({ page }) => {
     await page.getByRole("button", { name: "Like this post" }).click()
 
@@ -295,14 +318,14 @@ test.describe("post detail", () => {
   })
 
   test("posts a comment as plain text", async ({ page }) => {
-    await page.getByPlaceholder("Name (optional)").fill("<b>Reader</b>")
-    await page.getByPlaceholder("Leave a comment...").fill("<i>Nice</i> post")
-    await page.getByRole("button", { name: "Post Comment" }).click()
+    await page.getByPlaceholder("이름 (선택)").fill("<b>Reader</b>")
+    await page.getByPlaceholder("댓글을 남겨 주세요").fill("<i>Nice</i> post")
+    await page.getByRole("button", { name: "댓글 등록" }).click()
 
     const comment = page.locator(".comment-item").first()
     await expect(comment.locator(".author")).toHaveText("Reader")
     await expect(comment.locator(".body")).toHaveText("<i>Nice</i> post")
-    await expect(page.getByPlaceholder("Leave a comment...")).toHaveValue("")
+    await expect(page.getByPlaceholder("댓글을 남겨 주세요")).toHaveValue("")
   })
 })
 
