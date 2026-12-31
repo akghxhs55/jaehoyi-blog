@@ -311,22 +311,24 @@ test.describe("post detail", () => {
   })
 
   test("likes a post and remembers it", async ({ page }) => {
-    await page.getByRole("button", { name: "Like this post" }).click()
+    const button = page.getByRole("button", { name: /like this post/i })
+    await expect(button).toHaveAccessibleName("0 likes. Like this post")
+    await expect(button).toHaveText("0")
+    await button.click()
 
-    const liked = page.getByRole("button", { name: "Unlike this post" })
-    await expect(liked).toHaveAttribute("aria-pressed", "true")
+    await expect(button).toHaveAttribute("aria-pressed", "true")
+    await expect(button).toHaveAccessibleName("1 like. Unlike this post")
+    await expect(button).toHaveText("1")
     // The pressed state is optimistic. Wait for the save before reloading.
-    await expect(liked).toBeEnabled()
+    await expect(button).toBeEnabled()
 
     await page.reload()
-    await expect(
-      page.getByRole("button", { name: "Unlike this post" })
-    ).toBeVisible()
-
-    await page.getByRole("button", { name: "Unlike this post" }).click()
-    await expect(
-      page.getByRole("button", { name: "Like this post" })
-    ).toBeVisible()
+    await expect(button).toHaveAccessibleName("1 like. Unlike this post")
+    await button.click()
+    await expect(button).toHaveAttribute("aria-pressed", "false")
+    await expect(button).toHaveAccessibleName("0 likes. Like this post")
+    await expect(button).toHaveText("0")
+    await expect(button).toBeEnabled()
   })
 
   test("posts a comment as plain text", async ({ page }) => {

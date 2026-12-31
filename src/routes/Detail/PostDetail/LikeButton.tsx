@@ -43,6 +43,7 @@ const LikeButton: React.FC<Props> = ({ slug }) => {
 
   const likes = data?.likes ?? 0
   const liked = data?.liked ?? false
+  const countLabel = `${likes} ${likes === 1 ? "like" : "likes"}`
 
   const mutation = useMutation({
     mutationFn: async (nextLiked: boolean): Promise<LikeState> => {
@@ -80,7 +81,7 @@ const LikeButton: React.FC<Props> = ({ slug }) => {
       <button
         onClick={() => mutation.mutate(!liked)}
         disabled={mutation.isPending}
-        aria-label={liked ? "Unlike this post" : "Like this post"}
+        aria-label={`${countLabel}. ${liked ? "Unlike this post" : "Like this post"}`}
         aria-pressed={liked}
       >
         {liked ? (
