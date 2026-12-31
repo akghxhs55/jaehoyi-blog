@@ -23,6 +23,21 @@ try {
     await page.goto("http://127.0.0.1:3100" + route)
     if (route === "/post-1") await page.locator(".code-tools").first().waitFor()
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") })
+    // The standalone 404 has no theme provider. Other pages hydrate in light
+    // mode before applying the system scheme and transitioning their colors.
+    if (route !== "/missing") {
+      await page.waitForFunction((scheme) => {
+        if (getComputedStyle(document.body).colorScheme !== scheme) return false
+        return !document
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty.endsWith("color") &&
+              animation.playState === "running"
+          )
+      }, colorScheme)
+    }
     const { violations } = await page.evaluate(() =>
       window.axe.run(document, {
         runOnly: {
