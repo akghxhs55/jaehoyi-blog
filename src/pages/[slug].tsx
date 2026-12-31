@@ -1,6 +1,7 @@
 import { QueryClient, dehydrate } from "@tanstack/react-query"
 import { GetStaticPaths, GetStaticProps } from "next"
 import { CONFIG } from "site.config"
+import { articlePreviews } from "src/apis/notion-client/imagePreviews"
 import { getPosts, getRecordMap } from "src/apis"
 import MetaConfig from "src/components/MetaConfig"
 import { queryKey } from "src/constants/queryKey"
@@ -40,6 +41,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
   if (!post) return notFoundResult
 
   const recordMap = pruneRecordMap(await getRecordMap(post.id), post.id)
+  recordMap.preview_images = await articlePreviews(post.id, recordMap)
   const excerpt = post.summary || getRecordMapExcerpt(recordMap, post.id)
 
   const links = getPostLinks(post, posts)

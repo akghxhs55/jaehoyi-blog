@@ -6,10 +6,7 @@ import { FC, useEffect, useMemo, useRef } from "react"
 import useScheme from "src/hooks/useScheme"
 import { getBlockValue } from "notion-utils"
 import Code from "./Code"
-import {
-  createNotionImageUrlMapper,
-  getImagePreviews,
-} from "src/libs/utils/notion/notionImageUrl"
+import { createNotionImageUrlMapper } from "src/libs/utils/notion/notionImageUrl"
 import { enhanceNotionDom, showOriginalInZoom } from "./enhanceNotionDom"
 import NotionImage, { LeadImage } from "./NotionImage"
 import { StyledWrapper } from "./styles"
@@ -67,13 +64,6 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
     () => createNotionImageUrlMapper(pageId, recordMap.signed_urls),
     [pageId, recordMap]
   )
-  const recordMapWithPreviews = useMemo(
-    () => ({
-      ...recordMap,
-      preview_images: getImagePreviews(recordMap, mapImageUrl),
-    }),
-    [mapImageUrl, recordMap]
-  )
   // Only prioritize an opening image. A screenshot far down a long post stays lazy.
   const page = getBlockValue(recordMap.block[pageId])
   const firstId = page?.content?.[0]
@@ -116,7 +106,7 @@ const NotionRenderer: FC<Props> = ({ pageId, recordMap }) => {
       <LeadImage.Provider value={lead}>
         <ArticleBlocks
           darkMode={scheme === "dark"}
-          recordMap={recordMapWithPreviews}
+          recordMap={recordMap}
           components={COMPONENTS}
           mapImageUrl={mapImageUrl}
           mapPageUrl={mapPageUrl}

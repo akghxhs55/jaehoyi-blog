@@ -68,9 +68,10 @@ export const createNotionImageUrlMapper =
 
     const signedUrl = signedUrls?.[block.id]
     // react-notion-x signs the URL before passing it here, so read the block.
-    const source = [url, (block as ImageBlock).properties?.source?.[0]?.[0]].find(
-      (candidate) => candidate && isValidNotionFileSource(candidate)
-    )
+    const source = [
+      url,
+      (block as ImageBlock).properties?.source?.[0]?.[0],
+    ].find((candidate) => candidate && isValidNotionFileSource(candidate))
 
     // The source never changes, so a new signature cannot evict the optimized
     // image from the cache, which a URL holding the signature would do.
@@ -104,7 +105,8 @@ export const createNotionImageUrlMapper =
  */
 export const getImagePreviews = (
   recordMap: ExtendedRecordMap,
-  mapImageUrl: ReturnType<typeof createNotionImageUrlMapper>
+  mapImageUrl: ReturnType<typeof createNotionImageUrlMapper>,
+  previews?: ReadonlyMap<string, string>
 ) =>
   Object.fromEntries(
     Object.values(recordMap.block).flatMap((entry) => {
@@ -113,13 +115,14 @@ export const getImagePreviews = (
 
       const source = (block as ImageBlock).properties?.source?.[0]?.[0]
       const aspectRatio = block.format?.block_aspect_ratio
-      const url = source && aspectRatio && mapImageUrl(source, block)
+      if (!source || !aspectRatio) return []
+      const url = mapImageUrl(source, block)
       if (!url) return []
 
       const preview: PreviewImage = {
         originalWidth: PREVIEW_WIDTH,
         originalHeight: Math.round(PREVIEW_WIDTH * aspectRatio),
-        dataURIBase64: "",
+        dataURIBase64: previews?.get(source) ?? "",
       }
       return [[url, preview]]
     })

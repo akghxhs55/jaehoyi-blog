@@ -48,4 +48,7 @@ export function getFeedSlice(
     count: results.length,
   }
 }
-export type FeedSlice = ReturnType<typeof getFeedSlice>
+type Slice = ReturnType<typeof getFeedSlice>
+export type FeedSlice = Omit<Slice, "posts"> & {
+  posts: (Slice["posts"][number] & { blurDataURL?: string })[]
+}

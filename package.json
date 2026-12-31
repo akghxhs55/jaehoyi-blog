@@ -34,6 +34,7 @@
     "react-icons": "^5.7.0",
     "react-notion-x": "patch:react-notion-x@npm%3A8.0.8#~/.yarn/patches/react-notion-x-npm-8.0.8-9812dde69b.patch",
     "rss": "^1.2.2",
+    "sharp": "^0.35.5",
     "xss": "^1.0.17"
   },
   "devDependencies": {

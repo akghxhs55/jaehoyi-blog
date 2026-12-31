@@ -1,4 +1,3 @@
-import { useBlurPreview } from "src/hooks/useBlurPreview"
 import { enableImageKeyboard } from "./enhanceNotionDom"
 import { getImageProps } from "next/image"
 import type { ImageProps } from "next/image"
@@ -10,11 +9,21 @@ const DEFAULT_SIZES = "(max-width: 768px) calc(100vw - 2rem), 800px"
 const IMAGE_QUALITY = 75
 const OPTIMIZE_PARAM = /&optimize=1(?=&|$)/
 
+const clearPreview = (image: HTMLImageElement) => {
+  image.style.removeProperty("background-image")
+  image.style.removeProperty("background-size")
+}
+
+// Cached images can finish before React attaches the load handler.
+const clearCompletedPreview = (image: HTMLImageElement | null) => {
+  if (image?.complete && image.naturalWidth) clearPreview(image)
+}
+
 /** Falls back to the original when the optimizer cannot load an image. */
 const showOriginalImage = (event: SyntheticEvent<HTMLImageElement>) => {
   const image = event.currentTarget
   const { originalSrc } = image.dataset
-  if (!originalSrc || !image.srcset) return
+  if (!originalSrc || !image.srcset) return clearPreview(image)
 
   image.removeAttribute("srcset")
   image.src = originalSrc
@@ -24,6 +33,7 @@ const showOriginalImage = (event: SyntheticEvent<HTMLImageElement>) => {
 // to reserve space with. Only the optimized sources come from next/image.
 const NotionImage = ({
   alt = "",
+  blurDataURL,
   className,
   height,
   loading,
@@ -37,7 +47,6 @@ const NotionImage = ({
   const lead = useContext(LeadImage)
   const priority =
     !!lead && source.includes("blockId=" + encodeURIComponent(lead) + "&")
-  const previewRef = useBlurPreview(priority ? undefined : source)
   const optimized = OPTIMIZE_PARAM.test(source)
     ? getImageProps({
         alt,
@@ -51,7 +60,8 @@ const NotionImage = ({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      ref={previewRef}
+      key={source}
+      ref={blurDataURL ? clearCompletedPreview : undefined}
       alt={alt}
       className={className}
       data-original-src={optimized && source.replace(OPTIMIZE_PARAM, "")}
@@ -60,13 +70,22 @@ const NotionImage = ({
       loading={priority || loading === "eager" ? "eager" : "lazy"}
       onError={showOriginalImage}
       onLoad={(event) => {
+        if (blurDataURL) clearPreview(event.currentTarget)
         onLoad?.(event)
         enableImageKeyboard(event.currentTarget)
       }}
       sizes={optimized?.sizes}
       srcSet={optimized?.srcSet}
       src={optimized?.src ?? source}
-      style={style}
+      style={
+        blurDataURL
+          ? {
+              ...style,
+              backgroundImage: `url("${blurDataURL}")`,
+              backgroundSize: "cover",
+            }
+          : style
+      }
       width={width}
     />
   )

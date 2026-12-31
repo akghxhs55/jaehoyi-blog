@@ -1,5 +1,6 @@
 import { GetStaticPropsResult } from "next"
 import { CONFIG } from "site.config"
+import { withThumbnails } from "src/apis/notion-client/imagePreviews"
 import { getPosts } from "src/apis"
 import { firstParam } from "src/libs/utils"
 import {
@@ -54,7 +55,7 @@ export const getListFeedProps = async (
   const slice = getFeedSlice(posts, { page: String(page) })
   if (page > slice.totalPages) return notFoundResult
   return {
-    props: { ...slice, ...metadata },
+    props: { ...(await withThumbnails(slice)), ...metadata },
     revalidate: CONFIG.revalidateTime,
   }
 }
@@ -76,7 +77,7 @@ export const getTermFeedProps = async <Kind extends FeedTermKind>(
 
   return {
     props: {
-      ...slice,
+      ...(await withThumbnails(slice)),
       ...metadata,
       [kind]: term,
     } as TermFeedPageProps & Record<Kind, string>,

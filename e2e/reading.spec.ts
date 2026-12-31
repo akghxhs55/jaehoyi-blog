@@ -70,20 +70,24 @@ test("previews a slow image and opens it with Enter", async ({ page }) => {
   }
   const gate = Promise.withResolvers<void>()
   await page.route("**/api/notion-image?**", (r) => r.fulfill(file))
+  const widths: string[] = []
   await page.route("**/_next/image?**", async (r) => {
-    if (new URL(r.request().url()).searchParams.get("w") !== "16")
-      await gate.promise
+    widths.push(new URL(r.request().url()).searchParams.get("w") ?? "")
+    await gate.promise
     await r.fulfill(file)
   })
-  await page.goto("/post-6", { waitUntil: "domcontentloaded" })
+  const response = await page.goto("/post-6", { waitUntil: "domcontentloaded" })
   const img = page.locator("img[data-original-src]").first()
   try {
     await img.scrollIntoViewIfNeeded({ timeout: 10000 })
-    await expect(img).toHaveCSS("filter", "blur(8px)")
+    expect(await response?.text()).toMatch(/<img[^>]+data:image\/webp;base64,/)
+    await expect(img).toHaveCSS("background-image", /data:image\/webp;base64,/)
   } finally {
     gate.resolve()
   }
   await expect(img).toHaveCSS("filter", "none")
+  await expect(img).toHaveCSS("background-image", "none")
+  expect(widths).not.toContain("16")
   await expect(img).toHaveAttribute("tabindex", "0")
   await img.evaluate((image) => {
     image.addEventListener(

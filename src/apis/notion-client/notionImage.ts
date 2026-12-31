@@ -195,19 +195,24 @@ export const createNotionImageResolver = ({
   }
 }
 
-const signNotionFileUrl = async (blockId: string, source: string) => {
+const signNotionFileUrl = async (
+  blockId: string,
+  source: string,
+  options = getNotionFetchOptions()
+) => {
   const api = new NotionAPI()
-  const response = await withNotionRetry(() =>
-    api.getSignedFileUrls(
-      [{ permissionRecord: { table: "block", id: blockId }, url: source }],
-      getNotionFetchOptions()
-    )
+  const response = await api.getSignedFileUrls(
+    [{ permissionRecord: { table: "block", id: blockId }, url: source }],
+    options
   )
   return response.signedUrls?.[0] ?? undefined
 }
 
-const resolveNotionAttachment = async (blockId: string, source: string) => {
-  const { headers, timeout } = getNotionFetchOptions()
+const resolveNotionAttachment = async (
+  blockId: string,
+  source: string,
+  { headers, timeout } = getNotionFetchOptions()
+) => {
   const response = await fetch(getNotionFileProxyUrl(source, blockId), {
     headers,
     redirect: "manual",
@@ -225,6 +230,27 @@ const resolveNotionAttachment = async (blockId: string, source: string) => {
   }
 
   return undefined
+}
+
+// Previews are optional. Avoid the original image resolver's retries, build
+// request lock and full page reload when a signature is missing or stale.
+export async function getPreviewImageUrl(
+  blockId: string,
+  source: string,
+  signedUrl?: string
+) {
+  if (
+    signedUrl &&
+    isAllowedNotionImageUrl(signedUrl) &&
+    !notionImageUrlExpiresSoon(signedUrl)
+  )
+    return signedUrl
+  const options = { ...getNotionFetchOptions(), timeout: 2500 }
+  const url = await signNotionFileUrl(blockId, source, options).catch(
+    () => undefined
+  )
+  if (url && isAllowedNotionImageUrl(url)) return url
+  return resolveNotionAttachment(blockId, source, options)
 }
 
 export const fetchNotionImageBody = async (
@@ -261,5 +287,6 @@ export const getSignedImageUrl = createNotionImageResolver({
   clearRecordMap: clearRecordMapCache,
   loadRecordMap: getRecordMap,
   resolveAttachment: resolveNotionAttachment,
-  signFileUrl: signNotionFileUrl,
+  signFileUrl: (id, source) =>
+    withNotionRetry(() => signNotionFileUrl(id, source)),
 })

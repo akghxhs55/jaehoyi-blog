@@ -1,6 +1,5 @@
 import { createContext, memo, useContext } from "react"
 import styled from "@emotion/styled"
-import { useBlurPreview } from "src/hooks/useBlurPreview"
 import Image from "next/image"
 import Link from "next/link"
 import { AiOutlineHeart } from "react-icons/ai"
@@ -41,7 +40,6 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
     ? getNotionThumbnailUrl(data.thumbnail, data.id, { optimize: true })
     : undefined
 
-  const previewRef = useBlurPreview(priority ? undefined : thumbnailUrl)
   return (
     <StyledWrapper>
       <article>
@@ -53,7 +51,9 @@ const PostCard: React.FC<Props> = ({ data, priority, likeCount }) => {
         {thumbnailUrl && (
           <div className="thumbnail">
             <Image
-              ref={previewRef}
+              placeholder={
+                data.blurDataURL as `data:image/${string}` | undefined
+              }
               src={thumbnailUrl}
               fill
               alt=""

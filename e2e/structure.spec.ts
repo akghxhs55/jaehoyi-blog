@@ -18,7 +18,8 @@ for (const javaScriptEnabled of [false, true]) {
           contentType: "image/png",
         })
       )
-      await page.goto("/post-5")
+      const response = await page.goto("/post-5")
+      expect(await response?.text()).toMatch(/<img[^>]+data:image\/webp;base64,/)
       await expect(page.locator("main")).toHaveCount(1)
       const article = page.locator("article").first()
       const img = article.locator("img[data-original-src]").first()
@@ -26,6 +27,7 @@ for (const javaScriptEnabled of [false, true]) {
       await expect(img).toHaveAttribute("fetchpriority", "high")
       const code = article.locator("ul > li > pre > code")
       if (javaScriptEnabled) {
+        await expect(img).toHaveCSS("background-image", "none")
         await code.scrollIntoViewIfNeeded()
         await expect(code.locator(".token").first()).toBeVisible()
         await article.getByRole("button", { name: "Wrap" }).click()
