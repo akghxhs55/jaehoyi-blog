@@ -85,9 +85,22 @@ const StyledWrapper = styled.header`
     > .nav {
       grid-column: 3;
       display: flex;
-      gap: 0.5rem;
+      gap: 10px;
       align-items: center;
       justify-content: flex-end;
+      > button {
+        display: grid;
+        place-items: center;
+        flex: 0 0 40px;
+        height: 40px;
+        border-radius: 50%;
+        color: ${({ theme }) => theme.colors.subtext1};
+        transition: color 150ms ease;
+        &:hover,
+        &:focus-visible {
+          color: ${({ theme }) => theme.colors.text};
+        }
+      }
     }
     .search {
       display: none;

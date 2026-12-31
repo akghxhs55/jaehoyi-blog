@@ -265,7 +265,9 @@ test.describe("post detail", () => {
     await expect(diagram).toBeVisible()
 
     await page.getByRole("button", { name: "Switch to dark mode" }).click()
-    await expect(page.getByText("🌙")).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Switch to light mode" })
+    ).toBeVisible()
     await expect(diagram).toBeVisible()
     await expect(diagram).toContainText("Finish")
   })
@@ -346,9 +348,12 @@ test.describe("post detail", () => {
 test("switches and remembers the color scheme", async ({ page }) => {
   await page.goto("/")
 
-  await page.getByText("☀️").click()
-  await expect(page.getByText("🌙")).toBeVisible()
+  const sun = page.getByRole("button", { name: "Switch to dark mode" })
+  const moon = page.getByRole("button", { name: "Switch to light mode" })
+  await expect(sun.locator("svg")).toBeVisible()
+  await sun.click()
+  await expect(moon.locator("svg")).toBeVisible()
 
   await page.reload()
-  await expect(page.getByText("🌙")).toBeVisible()
+  await expect(moon.locator("svg")).toBeVisible()
 })

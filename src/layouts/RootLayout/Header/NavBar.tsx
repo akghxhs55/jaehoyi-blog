@@ -24,7 +24,6 @@ const StyledWrapper = styled.div`
     flex-direction: row;
     li {
       display: block;
-      margin-left: 1rem;
       color: ${({ theme }) => theme.colors.subtext1};
       line-height: 1;
     }
